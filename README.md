@@ -1,0 +1,32 @@
+# Architecture skills
+
+Skills for agents that work on the architecture and quality of code: drawing
+what a service does, comparing that with how its code is organised, and
+judging what to change.
+
+| Skill | What it does |
+|---|---|
+| [functional-architecture-diagram](skills/functional-architecture-diagram/SKILL.md) | Draws a service as Functional Architecture Diagrams (functions, information flows, scenarios), records where the code and the functions differ, and tells a reader how to get refactoring candidates from a finished diagram. |
+
+## Using a skill
+
+A skill is the directory `skills/<name>/`: copy or link it to wherever your
+agent looks for skills. It holds everything it needs and assumes nothing
+about where it is installed or which repository it is used on; its scripts
+need Python 3 only.
+
+## Layout
+
+- `skills/<name>/`: one skill, what an agent loads: `SKILL.md` plus the
+  references, assets and scripts it names. Nothing else goes here.
+- `examples/`: sample services the skills are tried on. `examples/greenhouse`
+  is a small greenhouse climate service with the ordinary flaws of grown
+  code.
+- `dev/<name>/`: what you need to work on a skill and an agent using it does
+  not: research notes and development notes.
+- `justfile`: checks to run before a commit (`just` lists them).
+
+## Working on a skill
+
+Read `dev/<name>/DEVELOPMENT.md` first: how to test a change, the decisions
+taken so far and why, and the open work.
