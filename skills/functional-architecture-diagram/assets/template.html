@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Functional architecture</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Functional Architecture Diagrams (Brinkkemper & Pachidi 2010), drawn from one model.
+   Built by scripts/build.py, which puts the model in MODEL below. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e7ebf7);--muted:light-dark(#596075,#98a1ba);
+--zone:light-dark(#eef2ff,#10162b);--scope:light-dark(#e9ebef,#171c2c);--box:light-dark(#ffffff,#0f1426);
+--cobalt:light-dark(#1240e0,#7590ff);--accent:light-dark(#ea580c,#ff9a4d);--path:light-dark(#e11d48,#ff5c86);--line:light-dark(#1d2230,#c3cbe4);--edge:light-dark(#0b0d12,#c8d0ea);
+--st:light-dark(#6a3fd6,#ac8fff);--stf:light-dark(#f1ebff,#241b4a);--tc:light-dark(#1240e0,#7d97ff);--tcf:light-dark(#e6edff,#14214f);--op:light-dark(#0b8574,#4fd1bd);--opf:light-dark(#ddf5f0,#0c302b);--sp:light-dark(#b66a00,#f0ac45);--spf:light-dark(#fff1d9,#36260a);--ext:light-dark(#f2f3f6,#161b2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;text-wrap:balance}
+a{color:var(--cobalt)}
+.strip{background:#1240e0;color:#fff;padding:22px max(3vw,16px) 20px}
+.strip h1{font-size:clamp(26px,3.2vw,40px);line-height:1.05}
+.strip p{margin:8px 0 0;max-width:80ch;color:#dfe6ff}.strip a{color:#fff}
+.band{padding:26px max(3vw,16px) 8px}
+.band h2{font-size:24px;line-height:1.15}
+.band .lead{color:var(--muted);margin:6px 0 10px;max-width:90ch}
+.fig{margin:0;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto}
+#l0 svg,.fig.l2 svg{min-width:900px}#l1 svg{min-width:1150px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.bar span{font-size:14px;color:var(--muted);margin-right:4px}
+.bar .sep{width:1px;height:24px;background:var(--muted);margin:0 4px}
+.chip{font:600 14px Inter,sans-serif;min-height:40px;padding:8px 14px;border-radius:20px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.chip:focus-visible,.step:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lower{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);padding:18px 0 10px}
+.lower h3{font-size:20px}
+.intro{color:var(--muted);margin:6px 0 12px;font-size:15px}
+.nav{display:flex;gap:8px;margin:0 0 10px}
+.nav button{font:600 14px Inter,sans-serif;min-height:40px;padding:6px 14px;border-radius:6px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.step{display:grid;grid-template-columns:30px 1fr;gap:10px;padding:8px 10px;border-radius:6px;cursor:pointer;font-size:15px;line-height:1.45}
+.step b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--zone);color:var(--cobalt);font:600 13px Inter,sans-serif}
+.step[aria-current=true]{background:var(--zone)}.step[aria-current=true] b{background:var(--accent);color:#fff}
+.det{border-left:3px solid var(--cobalt);padding-left:16px}
+.det p{margin:8px 0}.det ul{margin:6px 0;padding-left:18px;font-size:14px}
+.code{font:13px "JetBrains Mono",ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
+.hint{color:var(--muted);font-size:14px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px 36px;margin:10px 0 0;padding:0;list-style:none}
+.rules li{font-size:15px;border-top:1px solid var(--zone);padding-top:8px}
+.rules b{font-family:"Space Grotesk",Inter,sans-serif}
+footer{padding:16px max(3vw,16px) 40px;color:var(--muted);font-size:14px}
+/* SVG */
+.scope{fill:var(--bg);stroke:var(--muted);stroke-width:1.5}
+.bandr{opacity:.55}.bandr.strat{fill:var(--stf)}.bandr.tact{fill:var(--tcf)}.bandr.oper{fill:var(--opf)}.bandr.supp{fill:var(--spf)}
+.rowhint.strat{fill:var(--st)}.rowhint.tact{fill:var(--tc)}.rowhint.oper{fill:var(--op)}.rowhint.supp{fill:var(--sp)}
+.scopename{font:500 26px "Space Grotesk",Inter,sans-serif;fill:var(--muted)}
+.rowhint{font:600 13px "Space Grotesk",Inter,sans-serif;fill:var(--muted)}
+.note{font:italic 13px Inter,sans-serif;fill:var(--muted)}
+.blk rect{fill:var(--box);stroke:var(--edge);stroke-width:1.3}
+.blk.ext rect{fill:var(--ext);stroke:var(--muted);stroke-width:1.3}
+.blk.strat rect{fill:var(--stf);stroke:var(--st);stroke-width:1.8}.blk.tact rect{fill:var(--tcf);stroke:var(--tc);stroke-width:1.8}.blk.oper rect{fill:var(--opf);stroke:var(--op);stroke-width:1.8}.blk.supp rect{fill:var(--spf);stroke:var(--sp);stroke-width:1.8}
+.blk.prod rect{fill:var(--tcf);stroke:var(--tc);stroke-width:2}.blk.prod .t{font:600 22px "Space Grotesk",Inter,sans-serif}
+.blk.sim rect{stroke-dasharray:4 3}
+.blk.build rect{stroke-dasharray:7 4}
+.blk.ctx rect{stroke-dasharray:6 4}
+.blk .t{font:600 14.5px Inter,sans-serif;fill:var(--ink)}
+.blk .s{font:11.5px Inter,sans-serif;fill:var(--muted)}
+.blk .tag{font:10px Inter,sans-serif;fill:var(--muted)}
+.blk .m{font:10.5px "JetBrains Mono",ui-monospace,monospace;fill:var(--muted)}
+.blk{cursor:pointer}.blk:focus{outline:none}.blk:focus-visible rect{stroke:var(--accent);stroke-width:3}
+.blk.plan rect{fill:var(--ext);stroke:var(--muted);stroke-width:1.3;stroke-dasharray:3 4}.blk.plan .t{fill:var(--muted)}
+.blk.sel rect{stroke:var(--cobalt);stroke-width:3}
+.e path.h{fill:none;stroke:var(--bg);stroke-width:6;stroke-opacity:.85}
+.e path.l{fill:none;stroke:var(--line);stroke-width:1.4}
+.e.sim path.l{stroke-dasharray:3 3}.e.build path.l{stroke-dasharray:7 4}
+.lab text{font:11.5px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.ah{fill:var(--line)}.ah.on{fill:var(--path)}.ah.cur{fill:var(--accent)}
+svg.scen .blk,svg.scen .e,svg.scen .lab{opacity:.25;transition:opacity .2s}
+svg.scen .blk.on,svg.scen .e.on,svg.scen .lab.on{opacity:1}
+svg.scen .e.on path.l{stroke:var(--path);stroke-width:2.6;stroke-dasharray:none}
+svg.scen .e.cur path.l{stroke:var(--accent);stroke-width:3.2;stroke-dasharray:9 6;animation:flow .8s linear infinite}
+svg.scen .blk.cur rect{stroke:var(--accent);stroke-width:2.6}
+svg.nosim .hid{display:none}
+.badge circle,.badge rect{fill:var(--path)}.badge.cur circle,.badge.cur rect{fill:var(--accent);stroke:var(--ink);stroke-width:2}
+.badge text{font:600 11px Inter,sans-serif;fill:#fff}
+.e.trig path.l{stroke-dasharray:1.5 5;stroke-linecap:round;stroke-width:2.2}
+.e.mech path.l{stroke:var(--sp);stroke-width:1.6;stroke-dasharray:5 3}
+.e.plan path.l{stroke:var(--muted);stroke-dasharray:3 4}
+.lab.plan text{fill:var(--muted);font-style:italic}
+.pill rect{fill:var(--path)}.pill text{font:600 11px Inter,sans-serif;fill:#fff}
+:root{--ownc:light-dark(#15803d,#4ade80);--sprc:light-dark(#b45309,#fbbf24);--shc:light-dark(#dc2626,#f87171);--pac:light-dark(#a21caf,#e879f9)}
+.legend[hidden]{display:none}.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--muted);margin:0 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.legend i.own{background:var(--ownc)}.legend i.spread{background:var(--sprc)}.legend i.shared{background:var(--shc)}.legend i.partial{background:var(--pac)}
+.cu,.stdot{display:none}svg.code .cu,svg.code .stdot{display:block}
+.cu{font:10.5px "JetBrains Mono",ui-monospace,monospace;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.stdot.own{fill:var(--ownc)}.stdot.spread{fill:var(--sprc)}.stdot.shared{fill:var(--shc)}.stdot.partial{fill:var(--pac)}
+.status{display:inline-block;font:600 13px Inter,sans-serif;padding:2px 8px;border-radius:10px;border:1.5px solid}
+.status.own{color:var(--ownc)}.status.spread{color:var(--sprc)}.status.shared{color:var(--shc)}.status.partial{color:var(--pac)}
+.scroll{overflow-x:auto}
+table.concepts{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:6px}
+.concepts th{text-align:left;font:600 13px Inter,sans-serif;color:var(--muted);border-bottom:1.5px solid var(--edge);padding:6px 10px}
+.concepts td{border-bottom:1px solid var(--zone);padding:7px 10px;vertical-align:top}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:2px 0}}
+@keyframes flow{to{stroke-dashoffset:-15}}
+@media (prefers-reduced-motion:reduce){svg.scen .e.cur path.l{animation:none;stroke-dasharray:none}}
+@media(max-width:900px){.lower{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<script>
+{
+const MODEL = /*MODEL*/null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=v=>Number(v);
+const d=p=>'M'+p.map(q=>N(q[0])+' '+N(q[1])).join('L');
+const wrap=(s,w,px)=>{const max=Math.floor(w/(px*.56));const out=[];let line='';for(const word of String(s).split(' ')){if((line+' '+word).trim().length>max&&line){out.push(line);line=word}else line=(line+' '+word).trim()}if(line)out.push(line);return out};
+function longest(p){let s=0,best=-1;for(let i=0;i<p.length-1;i++){const l=Math.abs(p[i+1][0]-p[i][0])+Math.abs(p[i+1][1]-p[i][1]);if(l>best){best=l;s=i}}return s}
+function labelAt(p,lab){
+ const s=lab.s??longest(p),a=p[s],b=p[s+1],t=lab.t??.5,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+ const side=lab.side||(a[0]===b[0]?'r':'a');const o={x,y};
+ if(side==='r'){o.x+=7;o.y+=4;o.anchor='start'}else if(side==='l'){o.x-=7;o.y+=4;o.anchor='end'}else if(side==='b'){o.y+=15;o.anchor='middle'}else{o.y-=6;o.anchor='middle'}
+ o.x+=N(lab.dx||0);o.y+=N(lab.dy||0);o.side=side;return o;
+}
+if(!MODEL){document.body.insertAdjacentHTML('afterbegin','<p style="padding:2em">No model: build this page with scripts/build.py.</p>')}else{
+const M=MODEL,meta=M.meta,L1=M.level1,L2S=M.level2||[],CODE=M.code||null,HIDDEN=M.hidden||null,DET=M.details||{};
+const HID=new Set(HIDDEN?HIDDEN.flags:[]);
+const flags=o=>o.flags||[];
+const hid=o=>flags(o).some(f=>HID.has(f));
+const cls=(...a)=>a.filter(Boolean).map(esc).join(' ');
+const firstSentence=t=>(String(t).match(/^.*?[.!?](?=\s|$)/)||[String(t)])[0];
+
+/* ---------- page ---------- */
+const lead=t=>t?`<p class="lead">${esc(t)}</p>`:'';
+const figure=(id,alt,extra='')=>`<figure class="fig${extra}" id="${id}"><svg role="img" aria-label="${esc(alt)}"></svg></figure>`;
+const table=(cols,rows)=>`<div class="scroll"><table class="concepts stack"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i?esc(c):`<b>${esc(c)}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+let h=`<header class="strip"><h1>${esc(meta.title)}</h1><p>${esc(meta.intro)}</p></header>`;
+h+=`<section class="band"><h2>Level 0: scope and external products</h2><p class="lead"><b>Purpose:</b> ${esc(meta.purpose)} <b>Viewpoint:</b> ${esc(meta.viewpoint)}</p>${lead(M.level0.lead)}`;
+h+=figure('l0',M.level0.alt||`Level 0: ${meta.product} and the external products it exchanges information with.`);
+if(M.control)h+=`<h3 style="margin-top:18px">${esc(M.control.title)}</h3>${lead(M.control.lead)}${figure('control',M.control.alt||M.control.title)}`;
+h+=`</section><section class="band"><h2>Level 1: product scope</h2>${lead(L1.lead)}`;
+if(CODE)h+=`<div id="codeLegend" class="legend" hidden><span title="A change to the function is made in one place."><i class="own"></i>own code unit</span><span title="A change to the function has to be made in each unit."><i class="spread"></i>spread over several units</span><span title="A change for one function can disturb the others in the unit."><i class="shared"></i>shares a unit with other functions</span><span title="Belongs on the roadmap."><i class="partial"></i>partly built</span></div>`;
+h+=`<nav class="bar" id="bar" aria-label="Scenarios"><span>Scenario</span><div id="chips" style="display:contents"></div>${HIDDEN?`<span class="sep" aria-hidden="true"></span><button class="chip" id="simToggle" type="button" aria-pressed="false">${esc(HIDDEN.label)}</button>`:''}</nav>`;
+h+=`<figure class="fig" id="l1"><svg role="img" aria-label="${esc(L1.alt||`Level 1 functional architecture diagram of ${meta.product}.`)}"></svg><p class="hint" id="checks" style="margin:6px 0 0"></p></figure>`;
+h+=`<div class="lower"><div><h3 id="sTitle">Pick a scenario</h3><p class="intro" id="sIntro">Each scenario numbers the flows that carry one piece of information, in order.</p><div class="nav" id="nav" hidden><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><button id="all" type="button">Whole path</button></div><ol class="steps" id="steps"></ol></div><aside class="det" id="det" aria-live="polite"><h3>Function details</h3><p class="hint">Click a function in any diagram.</p></aside></div></section>`;
+L2S.forEach((f,n)=>{h+=`<section class="band"><h2 id="level2-${n}">${esc(f.title)}</h2>${lead(f.lead)}${figure('l2-'+n,f.alt||f.title,' l2')}</section>`});
+if(M.openEnds&&M.openEnds.length)h+=`<section class="band"><h2>Open ends</h2>${lead(M.openEndsLead||'What the diagram shows as missing or undecided, with the team\'s current reading.')}${table(['Open end','Status','On the diagram'],M.openEnds.map(o=>[o.end,o.status,o.where]))}</section>`;
+const concepts=M.concepts||[],tables=M.tables||[];
+if(concepts.length||tables.length){
+ h+='<section class="band">';
+ if(concepts.length)h+=`<h2>Concepts</h2>${lead(M.conceptsLead||`The words on the diagram and how they relate to the service glossary${meta.glossary?` (${meta.glossary})`:''}.`)}${table(['Term','Meaning','On the diagram','In glossary'],concepts.map(c=>[c.term,c.meaning,c.where,c.glossary]))}${M.conceptsNote?`<p class="hint">${esc(M.conceptsNote)}</p>`:''}`;
+ tables.forEach((t,i)=>{h+=(!concepts.length&&!i?`<h2>${esc(t.title)}</h2>`:`<h3 style="margin-top:18px">${esc(t.title)}</h3>`)+lead(t.lead)+table(t.columns,t.rows)});
+ h+='</section>';
+}
+const mechFrom=[...new Set(L1.flows.filter(e=>e.kind==='mech').map(e=>L1.boxes[e.from]?.name).filter(Boolean))];
+const chain=M.scenarios.find(s=>s.type==='chain');
+const flagName={sim:'simulation',build:'build-time'};
+h+=`<section class="band"><h2>Conventions used</h2><ul class="rules">
+<li><b>Functions</b> (the paper's modules) are boxes named with a capitalised noun, not a code unit. The outlined rectangle is the product scope, its name in the lower-right corner.</li>
+<li><b>Flows</b> are arrows carrying information, named in lower case. Most come in request and feedback pairs.</li>
+<li><b>Vertically</b> modules are ordered by control: strategic on top, tactical (control and monitoring) below them, operational (execution) under those, supportive (platform) at the bottom. Colour marks the level, as the paper allows: violet strategic, blue tactical, teal operational, amber supportive; grey boxes are external products.</li>
+<li><b>Horizontally</b> they follow the flow of execution: input functions left, processing in the middle, output right; external products outside the scope, inputs left and outputs right.</li>
+${mechFrom.length?`<li><b>Mechanism</b> arrows (amber, from below) show which functions run on ${esc(mechFrom.join(' and '))}, as IDEF0 draws mechanisms.</li>`:''}
+<li><b>Triggers</b> are dotted: they start something but carry no information. <b>Planned</b> ${Object.values(L1.boxes).some(b=>flags(b).includes('plan'))?'functions and flows are':'flows are'} grey and dashed.</li>
+${L2S.length?`<li><b>Codes</b> C (control, from above), I (input, from the left) and O (output) tie a decomposed function's boundary flows to the level above, as IDEF0 does.</li>`:''}
+<li><b>Scenarios</b> overlay numbered flows: a partial order, so steps with the same number may happen in any order (van der Werf &amp; Kaats 2015).${chain?` ${esc(chain.name)} is the one functional chain, shown whole with its timing (Arcadia).`:''} Dotted boxes and flows run only in simulation, dashed ones at build time.</li>
+${HIDDEN?`<li><b>Hidden by default</b>: ${esc(HIDDEN.flags.map(f=>flagName[f]||f).join(' and '))} functions and flows; the toggle next to the scenarios shows them.</li>`:''}
+</ul></section>`;
+h+=`<footer>${esc(meta.source)} Brinkkemper, S., Pachidi, S.: Functional Architecture Modeling for the Software Product Industry. In: Software Architecture, ECSA 2010, LNCS 6285, pp. 198–213. doi:10.1007/978-3-642-15114-9_16.</footer>`;
+document.body.insertAdjacentHTML('afterbegin',h);
+document.title=`${meta.title} (${meta.service})`;
+
+/* ---------- figures ---------- */
+/* ---------- placement: estimated text boxes, the same estimate as scripts/check.py ---------- */
+const hit=(a,b)=>Math.min(a[2],b[2])-Math.max(a[0],b[0])>.5&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>.5;
+const span=(a0,a1,b0,b1)=>Math.min(Math.max(a0,a1),Math.max(b0,b1))-Math.max(Math.min(a0,a1),Math.min(b0,b1));
+const crosses=(p,r)=>p.slice(1).some((b,i)=>{const a=p[i];return a[0]===b[0]?r[0]<a[0]&&a[0]<r[2]&&span(a[1],b[1],r[1],r[3])>0:a[1]===b[1]&&r[1]<a[1]&&a[1]<r[3]&&span(a[0],b[0],r[0],r[2])>0});
+const boxRect=b=>[N(b.x),N(b.y),N(b.x)+N(b.w),N(b.y)+N(b.h)];
+const textRect=(x,y,w,px)=>[x-w/2,y-10/11.5*px,x+w/2,y+4/11.5*px];
+function labRect(e){
+ const lab=e.lab||{},o=labelAt(e.pts,lab),ls=lab.wrap?wrap(e.label,N(lab.wrap),11.5):[e.label];
+ const y=o.y-(ls.length-1)*(o.side==='b'?0:o.side==='a'?14:7),w=Math.max(...ls.map(l=>l.length))*6.2;
+ const x0=o.anchor==='start'?o.x:o.anchor==='end'?o.x-w:o.x-w/2;return[x0,y-10,x0+w,y-10+14*ls.length];
+}
+function render(F){
+ const{svg,m,pre}=F;
+ svg.setAttribute('viewBox',`0 0 ${N(m.W)} ${N(m.H)}`);
+ let h=`<defs>${['','on','cur'].map(c=>`<marker id="${pre}m${c}" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah ${c}" d="M0 0L10 5L0 10z"/></marker>`).join('')}</defs>`;
+ const sc=m.scope;
+ if(sc){
+  h+=`<rect class="scope" x="${N(sc.x)}" y="${N(sc.y)}" width="${N(sc.w)}" height="${N(sc.h)}"/><text class="scopename" x="${N(sc.x)+N(sc.w)-16}" y="${N(sc.y)+N(sc.h)-16}" text-anchor="end">${esc(sc.name)}</text>`;
+  for(const b of m.bands||[])h+=`<rect class="bandr ${esc(b.kind)}" x="${N(sc.x)}" y="${N(b.y0)}" width="${N(sc.w)}" height="${N(b.y1)-N(b.y0)}"/>`;
+  for(const b of m.bands||[])h+=`<text class="rowhint ${esc(b.kind)}" x="${N(sc.x)+N(sc.w)-12}" y="${N(b.ly??N(b.y0)+32)}" text-anchor="end">${esc(b.label)}</text>`;
+ }
+ const anchor=a=>a==='middle'||a==='end'?a:'start';
+ for(const t of m.notes||[])h+=`<text class="note" x="${N(t.x)}" y="${N(t.y)}" text-anchor="${anchor(t.anchor)}">${esc(t.text)}</text>`;
+ let labs='';
+ for(const e of m.flows){
+  const c=cls(e.kind,...flags(e),hid(e)&&'hid');
+  h+=`<g class="e ${c}" data-id="${esc(e.id)}"><title>${esc(F.name(e.from)+' → '+F.name(e.to)+': '+(e.full||e.label))}</title><path class="h" d="${d(e.pts)}"/><path class="l" d="${d(e.pts)}" marker-end="url(#${pre}m)"/></g>`;
+  if(e.label){const o=labelAt(e.pts,e.lab||{});const ls=e.lab?.wrap?wrap(e.label,N(e.lab.wrap),11.5):[e.label];const y=o.y-(ls.length-1)*(o.side==='b'?0:o.side==='a'?14:7);
+   labs+=`<g class="lab ${c}" data-lab="${esc(e.id)}"><text x="${o.x}" y="${y}" text-anchor="${o.anchor}">${ls.length>1?ls.map((l,i)=>`<tspan x="${o.x}" dy="${i?14:0}">${esc(l)}</tspan>`).join(''):esc(e.label)}</text></g>`}
+ }
+ // a code unit sits under its box, or above it when nothing is in the way there and something is below
+ const env=F.l1&&CODE?{boxes:Object.values(m.boxes).map(boxRect),labs:m.flows.filter(e=>e.label).map(labRect)}:null;
+ const unitY=(x,y,w,hh,unit)=>{const tw=String(unit).length*6.3,clean=by=>{const r=textRect(x+w/2,by,tw,10.5);return!env.boxes.some(q=>hit(r,q))&&!env.labs.some(q=>hit(r,q))&&!m.flows.some(e=>crosses(e.pts,r))};return clean(y+hh+13)||!clean(y-6)?y+hh+13:y-6};
+ for(const[id,b] of Object.entries(m.boxes)){
+  const x=N(b.x),y=N(b.y),w=N(b.w),hh=N(b.h);
+  const lines=wrap(b.name,w-16,14.5);const extra=(b.sub?1:0)+(b.mono?1:0);
+  const tot=lines.length*17+extra*15;let ty=y+hh/2-tot/2+13;
+  const dd=DET[id],tip=dd?firstSentence(dd.text):b.sub||'';
+  let inner=`<title>${esc(b.name+(tip?': '+tip:''))}</title><rect x="${x}" y="${y}" width="${w}" height="${hh}"/>`;
+  for(const ln of lines){inner+=`<text class="t" x="${x+w/2}" y="${ty}" text-anchor="middle">${esc(ln)}</text>`;ty+=17}
+  if(b.sub){inner+=`<text class="s" x="${x+w/2}" y="${ty}" text-anchor="middle">${esc(b.sub)}</text>`;ty+=15}
+  if(b.mono)inner+=`<text class="m" x="${x+w/2}" y="${ty}" text-anchor="middle">${esc(b.mono)}</text>`;
+  for(const[tg,txt] of [['sim','sim'],['build','build'],['plan','planned']])if(flags(b).includes(tg))inner+=`<text class="tag" x="${x+w-6}" y="${y+13}" text-anchor="end">${txt}</text>`;
+  const cf=F.l1&&CODE&&CODE.functions[id];
+  if(cf)inner+=`<circle class="stdot ${esc(cf.status)}" cx="${x+10}" cy="${y+10}" r="6"/><text class="cu" x="${x+w/2}" y="${unitY(x,y,w,hh,cf.unit)}" text-anchor="middle">${esc(cf.unit)}</text>`;
+  h+=`<g class="blk ${cls(b.kind,...flags(b),hid(b)&&'hid')}" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(b.name)}">${inner}</g>`;
+ }
+ h+=`<g class="labs">${labs}</g><g class="badges"></g>`;
+ svg.innerHTML=h;
+ const map=sel=>Object.fromEntries([...svg.querySelectorAll(sel)].map(n=>[n.dataset.id??n.dataset.lab,n]));
+ F.bEl=map('.blk');F.eEl=map('.e');F.lEl=map('.lab');F.labs=svg.querySelector('g.labs');
+}
+const FIGS=[{key:'l0',m:M.level0,pre:'a'},M.control&&{key:'control',m:M.control,pre:'d'},{key:'l1',m:L1,pre:'b',l1:true},...L2S.map((m,n)=>({key:'l2-'+n,m,pre:'c'+n+'_',of:m.of}))].filter(Boolean);
+for(const F of FIGS){
+ F.svg=document.querySelector(`#${F.key} svg`);
+ F.name=id=>F.m.boxes[id]?F.m.boxes[id].name:id===F.of&&F.m.scope?F.m.scope.name:id;
+ render(F);
+}
+const F1=FIGS.find(F=>F.l1),svg1=F1.svg;
+
+/* ---------- details ---------- */
+const det=document.getElementById('det');
+const stName={own:'own code unit',spread:'spread over several units',shared:'shares a unit',partial:'partly built'};
+const stMeans={own:'A change to this function is made in one place.',spread:'A change to this function has to be found and made in each unit; the places can drift apart.',shared:'The unit changes for several functions: a change for one can disturb the others, and this function cannot be tested alone.',partial:'Partly built: belongs on the roadmap.'};
+const fType={dependency:'Code dependency without a flow: ',interface:'Flow without an interface in the code: '};
+function show(id,F){
+ for(const n of document.querySelectorAll('.blk.sel'))n.classList.remove('sel');
+ const b=F.m.boxes[id];if(!b)return;F.bEl[id].classList.add('sel');
+ const dd=DET[id],desc=dd?dd.text:b.sub?b.sub+'.':'',files=dd?dd.files||'':'';
+ const ins=F.m.flows.filter(x=>x.to===id),outs=F.m.flows.filter(x=>x.from===id);
+ const li=(a,dir)=>a.map(x=>`<li>${dir?esc(F.name(x.from))+' →':'→ '+esc(F.name(x.to))}: ${esc(x.full||x.label)}</li>`).join('');
+ const c=F.l1&&CODE&&CODE.functions[id],l2=F.l1?L2S.findIndex(x=>x.of===id):-1;
+ det.innerHTML=`<h3>${esc(b.name)}</h3>${files?`<p class="code">${esc(files)}</p>`:''}<p>${esc(desc)}</p>${l2>=0?`<p><a href="#level2-${l2}">Open level 2</a></p>`:''}${c&&svg1.classList.contains('code')?`<p><span class="status ${esc(c.status)}">${esc(stName[c.status]||c.status)}</span></p><p class="hint">${esc(stMeans[c.status]||'')}</p><p>${esc(c.text)}</p>`:''}${ins.length?`<p class="hint">Flows in</p><ul>${li(ins,1)}</ul>`:''}${outs.length?`<p class="hint">Flows out</p><ul>${li(outs,0)}</ul>`:''}`;
+}
+for(const F of FIGS){
+ F.svg.addEventListener('click',ev=>{const n=ev.target.closest('.blk');if(n)show(n.dataset.id,F)});
+ F.svg.addEventListener('keydown',ev=>{const n=ev.target.closest('.blk');if(n&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();show(n.dataset.id,F)}});
+}
+
+/* ---------- scenarios on level 1 ---------- */
+// a step is [ids, text, same]: same gives it the number of the step before (order open)
+const S=M.scenarios.map(s=>({...s,steps:s.steps.map(st=>[st.flows,st.text,st.same])}));
+if(CODE)S.push({id:'code',name:'Code vs diagram',code:1,intro:'A dot on each function says how its code is organised, with its main code unit underneath; click a function for what that means. The steps are the mismatches, most important first. A mismatch is a place to look, not a fault.'+(CODE.reading?' How to judge them: '+CODE.reading+'.':''),steps:CODE.findings.map(f=>[f.ids,(fType[f.type]||'')+f.text])});
+for(const sc of S){let n=0;sc.nums=sc.steps.map(st=>st[2]?n:++n)}
+const chips=document.getElementById('chips'),stepsEl=document.getElementById('steps');
+chips.innerHTML=S.map(s=>`<button class="chip" type="button" data-s="${esc(s.id)}" aria-pressed="false">${esc(s.name)}</button>`).join('');
+const{eEl,lEl,bEl}=F1;
+const eById=Object.fromEntries(L1.flows.map(x=>[x.id,x]));
+let cur=null,idx=-1;
+function paint(){
+ const quiet=!!cur&&cur.code&&idx<0;
+ svg1.classList.toggle('scen',!!cur&&!quiet);svg1.classList.toggle('code',!!cur&&!!cur.code);
+ const legend=document.getElementById('codeLegend');if(legend)legend.hidden=!(cur&&cur.code);
+ for(const n of Object.values(eEl)){n.classList.remove('on','cur');n.querySelector('path.l').setAttribute('marker-end',`url(#${F1.pre}m)`)}
+ for(const n of [...Object.values(bEl),...Object.values(lEl)])n.classList.remove('on','cur');
+ const bg=svg1.querySelector('.badges');bg.innerHTML='';
+ [...stepsEl.children].forEach((li,i)=>li.setAttribute('aria-current',String(i===idx)));
+ if(!cur||quiet)return;
+ const seen={};
+ cur.steps.forEach(([ids],i)=>{
+  if(idx>=0&&i>idx)return;const isCur=i===idx;
+  for(const id of ids){
+   if(!bEl[id]&&!eById[id])continue;
+   const v=seen[id]||(seen[id]={nums:[],cur:false});if(!v.nums.includes(cur.nums[i]))v.nums.push(cur.nums[i]);if(isCur)v.cur=true;
+   if(!eById[id]){bEl[id].classList.add('on');if(isCur)bEl[id].classList.add('cur');continue}
+   const e=eById[id];
+   eEl[id].classList.add('on');lEl[id]&&lEl[id].classList.add('on');bEl[e.from].classList.add('on');bEl[e.to].classList.add('on');
+   eEl[id].querySelector('path.l').setAttribute('marker-end',isCur?`url(#${F1.pre}mcur)`:`url(#${F1.pre}mon)`);
+   if(isCur){eEl[id].classList.add('cur');svg1.insertBefore(eEl[id],F1.labs)}
+  }
+ });
+ // a badge holds every number of its flow or box in this scenario: a circle for one, a pill for more
+ const badge=(x,y,v)=>{const r=v.cur?12:10,t=v.nums.join('·'),w=t.length*6.5+12+(v.cur?4:0);
+  return `<g class="badge${v.cur?' cur':''}">${v.nums.length>1?`<rect x="${x-w/2}" y="${y-r}" width="${w}" height="${2*r}" rx="${r}"/>`:`<circle cx="${x}" cy="${y}" r="${r}"/>`}<text x="${x}" y="${y+4}" text-anchor="middle">${t}</text></g>`};
+ let b='';
+ for(const[id,v] of Object.entries(seen)){
+  const e=eById[id];
+  if(getComputedStyle(e?eEl[id]:bEl[id]).display==='none')continue;
+  const c=cur.pos[id]||(e?badgeSpot(e,v.nums,[],[],[]):[N(L1.boxes[id].x),N(L1.boxes[id].y)]);
+  b+=badge(c[0],c[1],v);
+ }
+ for(const{x,y,text,anchor} of (cur.notes||[])){const w=String(text).length*6.3+16,x0=anchor==='middle'?N(x)-w/2:N(x);
+  b+=`<g class="pill"><rect x="${x0}" y="${N(y)-10}" width="${w}" height="20" rx="10"/><text x="${x0+w/2}" y="${N(y)+4}" text-anchor="middle">${esc(text)}</text></g>`}
+ bg.innerHTML=b;
+}
+const simBtn=document.getElementById('simToggle');
+function setSim(on){if(!simBtn)return;simBtn.setAttribute('aria-pressed',String(on));for(const F of FIGS)F.svg.classList.toggle('nosim',!on)}
+setSim(false);
+if(simBtn)simBtn.addEventListener('click',()=>{setSim(simBtn.getAttribute('aria-pressed')!=='true');paint()});
+// badge spots, once per scenario from its whole path, with what the scenario shows: box badges on the box's corner,
+// flow badges at the first clean candidate (clear of the flow's ends, labels, boxes and earlier badges), else the first candidate
+const badgeRect=(x,y,ns)=>{const w=ns.length>1?ns.join('·').length*6.5+12:20;return[x-w/2,y-10,x+w/2,y+10]};
+function badgeSpot(e,ns,boxes,labs,placed){
+ const p=e.pts,len=i=>Math.abs(p[i+1][0]-p[i][0])+Math.abs(p[i+1][1]-p[i][1]);
+ const segs=p.slice(1).map((_,i)=>i).filter(i=>len(i)>0).sort((i,j)=>len(j)-len(i));
+ const fr=[...((e.lab?.t??.5)>.5?[.2,.8]:[.8,.2]),.65,.35,.5],[sx,sy]=p[0],[ex,ey]=p[p.length-1];
+ let first=null;
+ for(const s of segs)for(const t of fr){
+  const x=p[s][0]+(p[s+1][0]-p[s][0])*t,y=p[s][1]+(p[s+1][1]-p[s][1])*t,r=badgeRect(x,y,ns);first??=[x,y];
+  if(Math.hypot(x-ex,y-ey)>=14&&Math.hypot(x-sx,y-sy)>=10&&![...labs,...boxes,...placed].some(q=>hit(r,q)))return[x,y];
+ }
+ return first||p[0];
+}
+function placeBadges(sc){
+ const all=showsHidden(sc),vis=o=>all||!hid(o),order=[],nums={};
+ sc.steps.forEach(([ids],i)=>{for(const id of ids){if(!eById[id]&&!L1.boxes[id])continue;if(!nums[id]){nums[id]=[];order.push(id)}if(!nums[id].includes(sc.nums[i]))nums[id].push(sc.nums[i])}});
+ const boxes=Object.values(L1.boxes).filter(vis).map(boxRect),labs=L1.flows.filter(e=>vis(e)&&e.label).map(labRect),placed=[],pos={};
+ for(const id of order)if(!eById[id]&&vis(L1.boxes[id])){const b=L1.boxes[id];pos[id]=[N(b.x),N(b.y)];placed.push(badgeRect(N(b.x),N(b.y),nums[id]))}
+ for(const id of order)if(eById[id]&&vis(eById[id])){pos[id]=badgeSpot(eById[id],nums[id],boxes,labs,placed);placed.push(badgeRect(pos[id][0],pos[id][1],nums[id]))}
+ return pos;
+}
+const showsHidden=sc=>!sc.code&&sc.steps.some(([ids])=>ids.some(i=>eById[i]?hid(eById[i]):L1.boxes[i]&&hid(L1.boxes[i])));
+function pick(id){
+ cur=S.find(s=>s.id===id)||null;idx=-1;if(cur)cur.pos??=placeBadges(cur);
+ if(cur&&showsHidden(cur))setSim(true);
+ for(const c of chips.children)c.setAttribute('aria-pressed',String(c.dataset.s===id));
+ document.getElementById('sTitle').textContent=cur?cur.name:'Pick a scenario';
+ document.getElementById('sIntro').textContent=cur?cur.intro+' Step through it, or click a step.':'Each scenario numbers the flows that carry one piece of information; the same number means the order is open.';
+ document.getElementById('nav').hidden=!cur;
+ stepsEl.innerHTML=cur?cur.steps.map(([,t],i)=>`<li class="step" tabindex="0" data-i="${i}"><b>${cur.nums[i]}</b><span>${esc(t)}</span></li>`).join(''):'';
+ paint();
+}
+function go(i){if(!cur)return;idx=Math.max(-1,Math.min(cur.steps.length-1,i));paint()}
+chips.addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(b)pick(cur&&cur.id===b.dataset.s?null:b.dataset.s)});
+stepsEl.addEventListener('click',ev=>{const li=ev.target.closest('.step');if(li)go(+li.dataset.i)});
+stepsEl.addEventListener('keydown',ev=>{const li=ev.target.closest('.step');if(li&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();go(+li.dataset.i)}});
+document.getElementById('prev').onclick=()=>go(idx<=0?0:idx-1);
+document.getElementById('next').onclick=()=>go(idx+1);
+document.getElementById('all').onclick=()=>go(-1);
+document.addEventListener('keydown',ev=>{if(!cur)return;if(ev.key==='ArrowRight')go(idx+1);else if(ev.key==='ArrowLeft')go(idx<=0?0:idx-1)});
+
+/* ---------- checks line: every information flow in a scenario (Arcadia), level 2's boundary codes match level 1 (IDEF0) ---------- */
+{
+ const used=new Set(S.filter(x=>!x.code).flatMap(x=>x.steps.flatMap(st=>st[0])));
+ const missing=L1.flows.filter(e=>!['mech','plan'].includes(e.kind||'')&&!used.has(e.id)).map(e=>e.id);
+ const codes=(es,of)=>es.filter(e=>(e.from===of||e.to===of)&&/^[CIO]\d/.test(e.label||'')).map(e=>e.label.match(/^[CIO]\d+/)[0]+(e.to===of?' in':' out'));
+ const codeSet=(es,of)=>[...new Set(codes(es,of))].sort().join(','); // a boundary flow may fork, so a code counts once
+ const bad=L2S.filter(f=>codeSet(L1.flows,f.of)!==codeSet(f.flows,f.of)).map(f=>F1.name(f.of));
+ const parts=[missing.length?'flows in no scenario: '+missing.join(', '):'every information flow appears in a scenario'];
+ if(L2S.length)parts.push(bad.length?'level 2\'s boundary codes differ from level 1 for '+bad.join(', '):'level 2\'s boundary codes match level 1');
+ document.getElementById('checks').textContent=`Checks: ${parts.join(' · ')}.`;
+}
+const hash=location.hash.slice(1);if(S.some(s=>s.id===hash))pick(hash);
+
+/* ---------- ?fig=l0|control|l1|l2-<n>: show one figure only ---------- */
+{
+ const key=new URLSearchParams(location.search).get('fig');
+ const el=key&&FIGS.some(F=>F.key===key)&&document.getElementById(key);
+ if(el){
+  const keep=[el];if(key==='l1')keep.push(document.getElementById('bar'),document.getElementById('codeLegend'));
+  const mark=new Set();for(const k of keep)for(let n=k;n&&n!==document.body;n=n.parentElement)mark.add(n);
+  for(const n of [document.body,...mark])if(!keep.includes(n))for(const c of n.children)if(!mark.has(c)&&c.tagName!=='SCRIPT')c.style.display='none';
+ }
+}
+}
+}
+</script>
+</body>
+</html>

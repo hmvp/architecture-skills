@@ -1,0 +1,421 @@
+{
+  "meta": {
+    "service": "examples/greenhouse",
+    "product": "Greenhouse climate service",
+    "title": "Greenhouse climate service: functional architecture",
+    "intro": "The greenhouse climate service drawn as Functional Architecture Diagrams, following Brinkkemper & Pachidi, Functional Architecture Modeling for the Software Product Industry (ECSA 2010). Four figures: the product among its external products, who controls the Actuators, the product's functions, and Climate Control decomposed. Pick a scenario over level 1 to follow information through the functions; the last chip compares the functions with how the code is organised.",
+    "purpose": "let someone new see in minutes what the greenhouse climate service does and which information goes where.",
+    "viewpoint": "a developer of the service, with the grower's use of it in mind.",
+    "glossary": "examples/greenhouse/GLOSSARY.md",
+    "source": "Drawn from the working tree of examples/greenhouse, December 2026.",
+    "banned": ["target", "sector", "compartment", "auto"]
+  },
+  "level0": {
+    "lead": "Steps 1 and 2 of the method: what the product exchanges with its external products. Those that give input sit left, those that take output sit right. The grower's panel asks and gets answers, so it sits once, on the right; the PLC takes commands and answers each with what it actuated.",
+    "alt": "Level 0: the greenhouse climate service with the host and the sensor gateway as inputs, and the grower's panel, the PLC and other teams on the right.",
+    "W": 1706,
+    "H": 400,
+    "boxes": {
+      "gh": {"x": 688, "y": 40, "w": 330, "h": 330, "name": "Greenhouse climate service", "kind": "prod", "sub": "python3 -m greenhouse"},
+      "host": {"x": 100, "y": 40, "w": 230, "h": 110, "name": "Host", "kind": "ext", "sub": "environment, state file"},
+      "gw": {"x": 100, "y": 262, "w": 230, "h": 76, "name": "Sensor gateway", "kind": "ext"},
+      "team": {"x": 1376, "y": 40, "w": 230, "h": 56, "name": "Other teams", "kind": "ext"},
+      "panel": {"x": 1376, "y": 118, "w": 230, "h": 152, "name": "Grower's panel", "kind": "ext", "sub": "HTTP JSON"},
+      "plc": {"x": 1376, "y": 290, "w": 230, "h": 76, "name": "PLC", "kind": "ext"}
+    },
+    "flows": [
+      {"id": "0a", "from": "host", "to": "gh", "label": "settings", "pts": [[330, 64], [688, 64]]},
+      {"id": "0b", "from": "host", "to": "gh", "label": "stored modes and overrides", "pts": [[330, 96], [688, 96]]},
+      {"id": "0c", "from": "gh", "to": "host", "label": "saved modes and overrides", "pts": [[688, 128], [330, 128]]},
+      {"id": "0d", "from": "gw", "to": "gh", "label": "climate readings", "pts": [[330, 300], [688, 300]]},
+      {"id": "0e", "from": "gh", "to": "team", "label": "interface description", "flags": ["build"], "pts": [[1018, 68], [1376, 68]]},
+      {"id": "0f", "from": "panel", "to": "gh", "label": "setpoint overrides", "pts": [[1376, 140], [1018, 140]]},
+      {"id": "0g", "from": "panel", "to": "gh", "label": "climate modes, manual commands", "pts": [[1376, 168], [1018, 168]]},
+      {"id": "0h", "from": "gh", "to": "panel", "label": "climate state", "pts": [[1018, 196], [1376, 196]]},
+      {"id": "0i", "from": "gh", "to": "panel", "label": "alarms", "pts": [[1018, 224], [1376, 224]]},
+      {"id": "0j", "from": "panel", "to": "gh", "label": "alarm acknowledgement (planned)", "kind": "plan", "pts": [[1376, 252], [1018, 252]]},
+      {"id": "0k", "from": "gh", "to": "plc", "label": "actuator commands", "pts": [[1018, 312], [1376, 312]]},
+      {"id": "0l", "from": "plc", "to": "gh", "label": "actuated values, panel switch", "pts": [[1376, 346], [1018, 346]]}
+    ]
+  },
+  "control": {
+    "title": "Who controls the Actuators",
+    "lead": "The same product as a control structure (STPA): authority runs from top to bottom, commands go down and feedback comes up. Two controllers act on the same Actuators: the service, through the PLC, and the grower at the PLC's local panel. The panel switch of a Zone decides which one the PLC follows. The service reads back the actuated values and the panel switch, and reports them, but does not compare them with its commands.",
+    "alt": "Control structure: the grower above the service and the PLC, the service above the PLC, the PLC above the greenhouse's Actuators; the sensor gateway carries the climate readings back to the service.",
+    "W": 1706,
+    "H": 540,
+    "boxes": {
+      "grower": {"x": 380, "y": 30, "w": 940, "h": 70, "name": "Grower", "kind": "ext", "sub": "at the grower's panel, or at the PLC's local panel"},
+      "gh": {"x": 380, "y": 170, "w": 340, "h": 70, "name": "Greenhouse climate service", "kind": "prod"},
+      "plc": {"x": 380, "y": 310, "w": 940, "h": 70, "name": "PLC", "kind": "ext", "sub": "follows the service while a Zone's panel switch is on remote"},
+      "house": {"x": 380, "y": 450, "w": 940, "h": 60, "name": "Greenhouse", "kind": "ext", "sub": "heaters, vents, irrigation valves and sensors per Zone"},
+      "gw": {"x": 40, "y": 310, "w": 240, "h": 70, "name": "Sensor gateway", "kind": "ext"}
+    },
+    "flows": [
+      {"id": "s1", "from": "grower", "to": "gh", "label": "climate modes, setpoint overrides, manual commands", "pts": [[450, 100], [450, 170]], "lab": {"side": "l"}},
+      {"id": "s2", "from": "gh", "to": "grower", "label": "climate state, alarms", "pts": [[650, 170], [650, 100]]},
+      {"id": "s3", "from": "gh", "to": "plc", "label": "actuator commands", "pts": [[450, 240], [450, 310]], "lab": {"side": "l"}},
+      {"id": "s4", "from": "plc", "to": "gh", "label": "actuated values, panel switch", "pts": [[650, 310], [650, 240]]},
+      {"id": "s5", "from": "grower", "to": "plc", "label": "panel switch, local operation", "pts": [[1100, 100], [1100, 310]]},
+      {"id": "s6", "from": "plc", "to": "house", "label": "actuator signals", "pts": [[900, 380], [900, 450]]},
+      {"id": "s7", "from": "house", "to": "gw", "label": "sensor signals", "pts": [[380, 480], [160, 480], [160, 380]], "lab": {"s": 0}},
+      {"id": "s8", "from": "gw", "to": "gh", "label": "climate readings", "pts": [[160, 310], [160, 205], [380, 205]], "lab": {"s": 1}}
+    ]
+  },
+  "level1": {
+    "lead": "Steps 3 to 5: the operational flow runs left to right, from the Climate readings to the Actuator commands and the state the grower sees. The functions that steer Climate Control sit above it, the Day schedule and the storage on top, and Datagram Messaging underneath as the mechanism the readings come in on. The grower's panel appears twice on the right, for what it writes and for what it reads. Pick a scenario to follow its flows; steps with the same number may happen in any order. Click a function for what it does and where it lives in the code.",
+    "alt": "Level 1 functional architecture diagram of the greenhouse climate service.",
+    "W": 1706,
+    "H": 884,
+    "scope": {"x": 240, "y": 14, "w": 1240, "h": 856, "name": "Greenhouse climate service"},
+    "bands": [
+      {"y0": 15, "y1": 200, "kind": "strat", "label": "strategic"},
+      {"y0": 200, "y1": 420, "kind": "tact", "label": "tactical", "ly": 252},
+      {"y0": 420, "y1": 780, "kind": "oper", "label": "operational", "ly": 440},
+      {"y0": 780, "y1": 869, "kind": "supp", "label": "supportive", "ly": 802}
+    ],
+    "boxes": {
+      "sched": {"x": 516, "y": 80, "w": 150, "h": 56, "name": "Day Schedule", "kind": "strat"},
+      "store": {"x": 746, "y": 80, "w": 150, "h": 56, "name": "Mode and Override Storage", "kind": "strat"},
+      "ispec": {"x": 1196, "y": 80, "w": 150, "h": 56, "name": "Interface Description", "kind": "strat", "flags": ["build"]},
+      "ovr": {"x": 516, "y": 240, "w": 150, "h": 56, "name": "Setpoint Override", "kind": "tact"},
+      "mode": {"x": 746, "y": 240, "w": 150, "h": 56, "name": "Climate Mode Handling", "kind": "tact"},
+      "val": {"x": 276, "y": 460, "w": 150, "h": 56, "name": "Reading Validation", "kind": "oper"},
+      "ctl": {"x": 516, "y": 460, "w": 380, "h": 56, "name": "Climate Control", "kind": "oper"},
+      "send": {"x": 996, "y": 460, "w": 150, "h": 56, "name": "Command Sending", "kind": "oper"},
+      "rep": {"x": 996, "y": 590, "w": 150, "h": 56, "name": "State Reporting", "kind": "oper"},
+      "plant": {"x": 600, "y": 580, "w": 150, "h": 56, "name": "Plant Simulation", "kind": "oper", "flags": ["sim"]},
+      "alarm": {"x": 330, "y": 640, "w": 150, "h": 80, "name": "Alarm Monitoring", "kind": "oper"},
+      "msg": {"x": 256, "y": 790, "w": 320, "h": 48, "name": "Datagram Messaging", "kind": "supp"},
+      "host": {"x": 16, "y": 20, "w": 140, "h": 120, "name": "Host", "kind": "ext"},
+      "gw": {"x": 16, "y": 440, "w": 140, "h": 96, "name": "Sensor gateway", "kind": "ext"},
+      "team": {"x": 1550, "y": 70, "w": 140, "h": 60, "name": "Other teams", "kind": "ext", "flags": ["build"]},
+      "panel_w": {"x": 1550, "y": 190, "w": 140, "h": 110, "name": "Grower's panel", "kind": "ext"},
+      "plc": {"x": 1550, "y": 430, "w": 140, "h": 140, "name": "PLC", "kind": "ext"},
+      "panel_r": {"x": 1550, "y": 590, "w": 140, "h": 180, "name": "Grower's panel", "kind": "ext"}
+    },
+    "flows": [
+      {"id": "h_set", "from": "host", "to": "sched", "label": "settings", "full": "settings from the environment, read once at start: Zones, cycle length, ports, PLC address, state file, alarm endpoint, day and night start and profiles, silence and frost limits", "pts": [[156, 108], [516, 108]]},
+      {"id": "h_load", "from": "host", "to": "store", "label": "stored modes and overrides", "full": "Climate modes and Setpoint overrides from the state file, read at start", "pts": [[156, 30], [806, 30], [806, 80]], "lab": {"s": 0, "t": 0.5}},
+      {"id": "h_save", "from": "store", "to": "host", "label": "saved modes and overrides", "full": "Climate modes and Setpoint overrides, written to the state file at the end of a cycle when they changed", "pts": [[786, 80], [786, 55], [156, 55]], "lab": {"s": 1, "t": 0.5, "side": "b"}},
+      {"id": "s_sp", "from": "sched", "to": "ovr", "label": "scheduled setpoints", "full": "the day or the night profile's Setpoints, every cycle", "pts": [[561, 136], [561, 240]], "lab": {"side": "l"}},
+      {"id": "o_sv", "from": "ovr", "to": "store", "label": "setpoint overrides", "pts": [[636, 240], [636, 180], [771, 180], [771, 136]], "lab": {"s": 1}},
+      {"id": "m_sv", "from": "mode", "to": "store", "label": "climate modes", "pts": [[851, 240], [851, 136]], "lab": {"side": "r", "t": 0.45}},
+      {"id": "p_ovr", "from": "panel_w", "to": "ovr", "label": "setpoint override", "full": "PUT /zones/{zone}/override, and DELETE to clear it", "pts": [[1550, 220], [656, 220], [656, 240]], "lab": {"s": 0, "t": 0.45}},
+      {"id": "p_mode", "from": "panel_w", "to": "mode", "label": "climate mode, manual commands", "full": "PUT /zones/{zone}/mode and PUT /zones/{zone}/manual", "pts": [[1550, 268], [896, 268]]},
+      {"id": "c1", "from": "ovr", "to": "ctl", "label": "C1 setpoints", "full": "per Zone, the Day schedule's Setpoints with the Zone's Setpoint overrides laid over them", "pts": [[591, 296], [591, 460]], "lab": {"side": "r"}},
+      {"id": "c2", "from": "mode", "to": "ctl", "label": "C2 climate mode, manual commands", "full": "per Zone, the Climate mode and, in manual, the manual commands", "pts": [[821, 296], [821, 460]], "lab": {"side": "r", "wrap": 130}},
+      {"id": "o_chk", "from": "ovr", "to": "val", "label": "override to check", "full": "the override's values, to check against the limits", "pts": [[516, 257], [321, 257], [321, 460]], "lab": {"s": 0}},
+      {"id": "v_ok", "from": "val", "to": "ovr", "label": "accept or refuse", "full": "whether every value lies within the limits", "pts": [[366, 460], [366, 285], [516, 285]], "lab": {"s": 1, "side": "b"}},
+      {"id": "g_read", "from": "gw", "to": "val", "label": "climate readings", "full": "one UDP JSON datagram per Zone: air temperature, humidity, soil moisture", "pts": [[156, 488], [276, 488]], "lab": {"dy": -8}},
+      {"id": "i1", "from": "val", "to": "ctl", "label": "I1 readings", "full": "the latest valid Climate reading per Zone, however old", "pts": [[426, 488], [516, 488]], "lab": {"dy": -8}},
+      {"id": "o1", "from": "ctl", "to": "send", "label": "O1 actuator commands", "full": "per Zone: heater on or off, vent opening, irrigation valve open or closed", "pts": [[896, 488], [996, 488]], "lab": {"wrap": 90, "dy": -8}},
+      {"id": "s_cmd", "from": "send", "to": "plc", "label": "actuator commands", "full": "one numbered UDP JSON datagram per Zone and cycle", "pts": [[1146, 466], [1550, 466]]},
+      {"id": "p_fb", "from": "plc", "to": "send", "label": "actuated values, panel switch", "full": "the PLC's answer to each command: what it applied, and the panel switch, remote or local", "pts": [[1550, 510], [1146, 510]], "lab": {"side": "b"}},
+      {"id": "s_rep", "from": "send", "to": "rep", "label": "zone state", "full": "per Zone, what the last cycle used and sent and what the PLC last answered", "pts": [[1071, 516], [1071, 590]], "lab": {"side": "r"}},
+      {"id": "r_out", "from": "rep", "to": "panel_r", "label": "climate state", "full": "the answer to GET /state", "pts": [[1146, 618], [1550, 618]]},
+      {"id": "v_alm", "from": "val", "to": "alarm", "label": "latest readings", "full": "each Zone's latest valid Climate reading and when it arrived", "pts": [[390, 516], [390, 640]], "lab": {"side": "r", "t": 0.82}},
+      {"id": "a_out", "from": "alarm", "to": "panel_r", "label": "alarms", "full": "each alarm raised or cleared, posted once to the alarm endpoint", "pts": [[480, 714], [1550, 714]], "lab": {"t": 0.7, "side": "b"}},
+      {"id": "p_ack", "from": "panel_r", "to": "alarm", "label": "acknowledgement", "full": "alarm acknowledgement: POST /alarms/{id}/ack exists and answers 501; planned in the README", "kind": "plan", "pts": [[1550, 668], [480, 668]], "lab": {"t": 0.25}},
+      {"id": "m_val", "from": "msg", "to": "val", "label": "", "full": "UDP datagrams: the gateway's readings arrive on a listener thread", "kind": "mech", "pts": [[291, 790], [291, 516]]},
+      {"id": "i_spec", "from": "ispec", "to": "team", "label": "interface description", "full": "python3 -m greenhouse spec: messages and endpoints with their fields, as JSON", "flags": ["build"], "pts": [[1346, 100], [1550, 100]], "lab": {"t": 0.38}},
+      {"id": "x_read", "from": "plant", "to": "val", "label": "climate readings", "full": "the plant model's readings per Zone, over UDP on the loopback", "flags": ["sim"], "pts": [[600, 600], [466, 600], [466, 505], [426, 505]], "lab": {"s": 0}},
+      {"id": "x_cmd", "from": "send", "to": "plant", "label": "actuator commands", "flags": ["sim"], "pts": [[1041, 516], [1041, 560], [720, 560], [720, 580]], "lab": {"s": 1, "t": 0.3, "side": "b"}},
+      {"id": "x_fb", "from": "plant", "to": "send", "label": "actuated values", "full": "actuated values, panel switch always remote", "flags": ["sim"], "pts": [[680, 580], [680, 545], [1011, 545], [1011, 516]], "lab": {"s": 1}},
+      {"id": "x_cyc", "from": "plant", "to": "ctl", "label": "cycle", "full": "in simulation the plant model starts each cycle, on simulated time; carries no information", "kind": "trig", "flags": ["sim"], "pts": [[620, 580], [620, 516]], "lab": {"side": "l"}}
+    ]
+  },
+  "level2": [
+    {
+      "of": "ctl",
+      "title": "Level 2: Climate Control decomposed",
+      "lead": "One function decomposed, with the same boundary flows it has on level 1, coded C (control, from above), I (input, from the left) and O (output, to the right) as in IDEF0. Each Zone has its own three controllers; they share the Zone's Setpoints and reading and exchange one piece of information: Ventilation Control keeps the vents nearly shut while the heater is on.",
+      "alt": "Level 2: Climate Control decomposed into Heating Control, Ventilation Control and Irrigation Control.",
+      "W": 1706,
+      "H": 540,
+      "scope": {"x": 330, "y": 110, "w": 1110, "h": 410, "name": "Climate Control"},
+      "boxes": {
+        "heat": {"x": 360, "y": 230, "w": 270, "h": 78, "name": "Heating Control", "kind": "oper", "sub": "on 0.5 °C under Setpoint, off 0.5 over", "mono": "HeatingController"},
+        "vent": {"x": 750, "y": 230, "w": 270, "h": 78, "name": "Ventilation Control", "kind": "oper", "sub": "at most 20 % a cycle, 10 % while heating", "mono": "VentilationController"},
+        "irr": {"x": 1140, "y": 230, "w": 270, "h": 78, "name": "Irrigation Control", "kind": "oper", "sub": "opens 5 % below, at most 6 cycles", "mono": "IrrigationController"},
+        "ovr": {"x": 420, "y": 14, "w": 190, "h": 56, "name": "Setpoint Override", "kind": "tact", "flags": ["ctx"]},
+        "mode": {"x": 900, "y": 14, "w": 190, "h": 56, "name": "Climate Mode Handling", "kind": "tact", "flags": ["ctx"]},
+        "val": {"x": 30, "y": 241, "w": 190, "h": 56, "name": "Reading Validation", "kind": "oper", "flags": ["ctx"]},
+        "send": {"x": 1530, "y": 241, "w": 170, "h": 56, "name": "Command Sending", "kind": "oper", "flags": ["ctx"]}
+      },
+      "flows": [
+        {"id": "2a", "from": "ovr", "to": "ctl", "label": "C1 setpoints", "pts": [[515, 70], [515, 110]], "lab": {"side": "r"}},
+        {"id": "2b", "from": "mode", "to": "ctl", "label": "C2 climate mode, manual commands", "pts": [[995, 70], [995, 110]], "lab": {"side": "r"}},
+        {"id": "2c", "from": "val", "to": "ctl", "label": "I1 readings", "pts": [[220, 269], [330, 269]]},
+        {"id": "2d", "from": "ctl", "to": "send", "label": "O1 actuator commands", "pts": [[1440, 269], [1530, 269]], "lab": {"wrap": 80}},
+        {"id": "2e", "from": "heat", "to": "vent", "label": "heater on", "pts": [[630, 269], [750, 269]]}
+      ],
+      "notes": [
+        {"x": 885, "y": 420, "text": "In manual the three controllers do not run: the manual commands pass straight to O1.", "anchor": "middle"},
+        {"x": 885, "y": 440, "text": "Each keeps its own state between cycles: the heater's on or off, the vent opening, how long the valve has been open.", "anchor": "middle"}
+      ]
+    }
+  ],
+  "details": {
+    "sched": {"text": "Gives the Setpoints of the moment: the day profile from the day start to the night start, the night profile otherwise. It hands them to Setpoint Override every cycle. Its profiles and times are start-up settings; nothing changes them while the service runs.", "files": "greenhouse/schedule.py"},
+    "store": {"text": "Restores each Zone's Climate mode and Setpoint overrides from the state file at start, and writes the file again at the end of a cycle when either has changed, through a temporary file. Without a usable file the service starts with every Zone automatic and no overrides. The manual commands themselves are not saved.", "files": "greenhouse/store.py, greenhouse/service.py"},
+    "ispec": {"text": "At build time, describes the reading, command, feedback and alarm messages and every HTTP endpoint with their fields, as JSON, for the teams that build against the service (python3 -m greenhouse spec). It takes the fields and limits from the code's own types and tables.", "files": "greenhouse/spec.py"},
+    "ovr": {"text": "Takes the grower's Setpoint override for a Zone: air temperature, humidity or soil moisture. Checks each value against the limits and refuses the whole override when one is outside. Lays what passes over the Day schedule's Setpoints for Climate Control from the next cycle on, and hands it to Mode and Override Storage. Clearing an override hands the Zone back to the Day schedule. Steered by the grower only.", "files": "greenhouse/api.py (ApiHandler._put_override, do_DELETE), greenhouse/service.py (run_cycle)"},
+    "mode": {"text": "Holds each Zone's Climate mode, automatic or manual, and in manual the grower's manual commands. Switching to manual starts from the last commands sent, so the Actuators do not jump; manual commands are refused while a Zone is automatic. Restored at start by Mode and Override Storage.", "files": "greenhouse/control.py (ClimateControl.restore, set_mode, set_manual), greenhouse/api.py"},
+    "val": {"text": "Takes the Climate readings the sensor gateway sends per Zone. Drops a reading for an unknown Zone, with a missing value, or with a value outside the plausible range, and keeps each Zone's latest valid reading with when it arrived. It does not look at how old a reading is. Readings arrive through Datagram Messaging.", "files": "greenhouse/readings.py"},
+    "ctl": {"text": "Every cycle, 10 s by default, per Zone: in automatic it runs Heating, Ventilation and Irrigation Control on the latest reading toward the Setpoints; in manual it passes the manual commands on. A Zone in automatic has no commands until its first reading. Steered by Setpoint Override (C1) and Climate Mode Handling (C2). Decomposed on level 2.", "files": "greenhouse/control.py (ClimateControl.run_cycle, the three controllers), greenhouse/service.py (the cycle)"},
+    "send": {"text": "Sends each Zone's Actuator commands to the PLC, one numbered datagram a cycle, and reads the PLC's answers at the start of the next cycle: the actuated values and the panel switch. A change of panel switch is logged; commands keep going out while it is on local, and nothing compares them with the actuated values. It uses Datagram Messaging's helpers; that mechanism line is left out to keep level 1 within its budget.", "files": "greenhouse/control.py (ClimateControl._send, _take_feedback), greenhouse/net.py"},
+    "rep": {"text": "Answers the panel's GET /state with, per Zone, the Climate mode, the Setpoints and reading of the last cycle, the commands sent, and the actuated values and panel switch the PLC last answered, and whether it is day.", "files": "greenhouse/api.py (do_GET), greenhouse/service.py (status), greenhouse/control.py (ClimateControl.status)"},
+    "alarm": {"text": "Every cycle, per Zone: raises a sensor silent alarm when no valid reading has arrived for 3 cycles, and a frost alarm when the latest reading is below the frost limit, until it is 1 °C above it again. Posts each alarm raised or cleared to the panel's alarm endpoint, once; without an endpoint alarms are only logged. Acknowledging an alarm is planned.", "files": "greenhouse/alarms.py"},
+    "msg": {"text": "The supportive function: JSON datagrams over UDP. A listener thread receives the gateway's readings; Command Sending sends to and reads from the PLC with the same helpers.", "files": "greenhouse/net.py"},
+    "plant": {"text": "In simulation only: a plant model per Zone that stands in for both the sensor gateway and the PLC, over UDP on the loopback. It drives the cycles: each cycle it sends readings, lets the service run one cycle on simulated time, then answers the commands with the actuated values, the panel switch always on remote.", "files": "greenhouse/simulate.py"},
+    "host": {"text": "The machine or container the service runs on: it sets the GREENHOUSE_ environment variables and holds the state file, greenhouse-state.json by default."},
+    "gw": {"text": "Sends one UDP JSON datagram per Zone with the air temperature, humidity and soil moisture."},
+    "panel_w": {"text": "The grower's panel, an application of its own, writes Climate modes, manual commands and Setpoint overrides through the HTTP JSON API."},
+    "panel_r": {"text": "The grower's panel reads the climate state through the HTTP JSON API and receives the alarms at its alarm endpoint (GREENHOUSE_ALARM_URL)."},
+    "plc": {"text": "Carries out the Actuator commands while a Zone's panel switch is on remote, and answers each command with the actuated values and the panel switch."},
+    "team": {"text": "Teams that build against the service, such as the panel's, read the interface description."},
+    "gh": {"text": "Keeps the climate of the greenhouse's Zones at their Setpoints."},
+    "grower": {"text": "Runs the greenhouse: from the panel, or by hand at the PLC's local panel."},
+    "house": {"text": "The Zones' heaters, vents, irrigation valves and sensors."},
+    "heat": {"text": "Switches the heater on when the air temperature is 0.5 °C under its Setpoint and off when it is 0.5 °C over it.", "files": "greenhouse/control.py (HeatingController)"},
+    "vent": {"text": "Opens the vents in proportion to how far the air is warmer than 1 °C over its Setpoint and more humid than its Setpoint, moving at most 20 % a cycle; while the heater is on, at most 10 %.", "files": "greenhouse/control.py (VentilationController)"},
+    "irr": {"text": "Opens the irrigation valve when the soil moisture is 5 % under its Setpoint, and closes it at the Setpoint or after 6 cycles, whichever comes first.", "files": "greenhouse/control.py (IrrigationController)"}
+  },
+  "scenarios": [
+    {
+      "id": "cycle",
+      "name": "Climate cycle",
+      "type": "chain",
+      "intro": "The one functional chain: every cycle, for a Zone in automatic, from the Climate reading to the Actuator commands, with its timing. Steps with the same number may happen in any order.",
+      "notes": [
+        {"x": 20, "y": 566, "text": "whenever the gateway sends", "anchor": "start"},
+        {"x": 440, "y": 380, "text": "every 10 s", "anchor": "start"},
+        {"x": 1350, "y": 556, "text": "read at the next cycle", "anchor": "middle"},
+        {"x": 1300, "y": 590, "text": "on request", "anchor": "middle"}
+      ],
+      "steps": [
+        {"flows": ["g_read"], "text": "A Climate reading arrives whenever the sensor gateway sends one. Reading Validation drops it when a value is outside the plausible range, and otherwise keeps it as the Zone's latest."},
+        {"flows": ["s_sp"], "text": "Every 10 s the cycle starts: Day Schedule gives the day or the night profile's Setpoints."},
+        {"flows": ["c1"], "text": "Setpoint Override lays each Zone's overrides over them (C1)."},
+        {"flows": ["c2", "i1"], "text": "Climate Control takes each Zone's Climate mode (C2) and latest reading (I1).", "same": true},
+        {"flows": ["o1"], "text": "Heating, Ventilation and Irrigation Control compute the Actuator commands (O1)."},
+        {"flows": ["s_cmd"], "text": "Command Sending sends them to the PLC, one datagram per Zone."},
+        {"flows": ["p_fb"], "text": "The PLC answers with the actuated values and its panel switch; they are read at the start of the next cycle."},
+        {"flows": ["v_alm"], "text": "Alarm Monitoring checks each Zone's latest reading for frost and silence."},
+        {"flows": ["m_sv", "o_sv", "h_save"], "text": "Mode and Override Storage writes the state file when a Climate mode or an override has changed.", "same": true},
+        {"flows": ["s_rep", "r_out"], "text": "Whenever the panel asks, State Reporting answers with the state of the last cycle."}
+      ]
+    },
+    {
+      "id": "override",
+      "name": "Grower sets a Setpoint override",
+      "type": "normal",
+      "intro": "The grower wants a warmer north Zone this afternoon and enters 24 °C.",
+      "steps": [
+        {"flows": ["p_ovr"], "text": "The panel sends PUT /zones/north/override with air_temp 24."},
+        {"flows": ["o_chk", "v_ok"], "text": "The value lies within the limits, so the override is accepted and answered at once."},
+        {"flows": ["s_sp", "c1"], "text": "From the next cycle on, 24 °C replaces the Day schedule's air temperature for the north Zone; humidity and soil moisture still follow the schedule."},
+        {"flows": ["o1", "s_cmd"], "text": "Heating Control switches the heater on, and the commands go to the PLC."},
+        {"flows": ["o_sv", "h_save"], "text": "At the end of that cycle the override is written to the state file, so it survives a restart.", "same": true},
+        {"flows": ["s_rep", "r_out"], "text": "The panel sees the new Setpoint in the climate state."}
+      ]
+    },
+    {
+      "id": "manual",
+      "name": "Grower runs a Zone by hand",
+      "type": "normal",
+      "intro": "The grower switches the south Zone to manual and opens its vents to 60 %.",
+      "steps": [
+        {"flows": ["p_mode"], "text": "The panel sends PUT /zones/south/mode with manual. The manual commands start as the last commands sent."},
+        {"flows": ["p_mode"], "text": "Then PUT /zones/south/manual with vent 60; while the Zone was automatic this would have been refused."},
+        {"flows": ["c2", "o1"], "text": "At the next cycle, up to 10 s later, Climate Control passes the manual commands on without running the controllers."},
+        {"flows": ["s_cmd"], "text": "Command Sending sends them to the PLC."},
+        {"flows": ["m_sv", "h_save"], "text": "Manual is written to the state file; the manual commands are not.", "same": true},
+        {"flows": ["p_fb", "s_rep", "r_out"], "text": "The PLC's answer shows the vents at 60 %, and the panel sees it in the climate state."}
+      ]
+    },
+    {
+      "id": "local",
+      "name": "Panel switch to local",
+      "type": "normal",
+      "intro": "The grower turns a Zone's panel switch on the PLC to local and runs its heater by hand.",
+      "steps": [
+        {"flows": ["s_cmd"], "text": "The service keeps sending its commands every cycle; the PLC ignores them."},
+        {"flows": ["p_fb"], "text": "The PLC's answers carry the panel switch on local and what the grower set by hand. Command Sending logs the change of switch."},
+        {"flows": ["s_rep", "r_out"], "text": "The panel shows local and the actuated values next to the commands."},
+        {"flows": ["send"], "text": "Nothing compares the actuated values with the commands, so no alarm is raised however long the switch stays on local."}
+      ]
+    },
+    {
+      "id": "frost",
+      "name": "Frost",
+      "type": "normal",
+      "intro": "On a cold night a Zone's air temperature falls below the frost limit of 2 °C.",
+      "steps": [
+        {"flows": ["g_read", "v_alm"], "text": "The reading arrives, and at the end of the cycle Alarm Monitoring finds it below the frost limit."},
+        {"flows": ["a_out"], "text": "It raises a frost alarm and posts it to the panel's alarm endpoint, once. When the panel cannot be reached, the alarm is logged as not delivered and not sent again."},
+        {"flows": ["o1", "s_cmd"], "text": "The heater was already on: Heating Control works from the Setpoints, not from the alarm.", "same": true},
+        {"flows": ["p_ack"], "text": "The grower cannot acknowledge the alarm yet: the endpoint answers 501, and acknowledging is planned."},
+        {"flows": ["v_alm", "a_out"], "text": "The alarm clears, and the clearing is posted, once the air is 1 °C above the frost limit."}
+      ]
+    },
+    {
+      "id": "start",
+      "name": "Start-up",
+      "type": "start",
+      "intro": "The service starts, or restarts after a crash, while the greenhouse keeps running.",
+      "steps": [
+        {"flows": ["h_set"], "text": "The settings are read once from the environment; Day Schedule takes its profiles and times from them."},
+        {"flows": ["h_load", "mode", "ovr"], "text": "Mode and Override Storage restores each Zone's Climate mode and Setpoint overrides from the state file; without one every Zone is automatic."},
+        {"flows": ["m_val", "g_read"], "text": "The readings listener and the HTTP API start, and the cycles begin."},
+        {"flows": ["ctl"], "text": "A Zone in automatic sends no commands until its first reading. A Zone restored in manual sends heater off, vents shut and valve closed from the first cycle, because its manual commands were not saved."},
+        {"flows": ["i1", "o1", "s_cmd"], "text": "With the first reading, the Zone's commands go out; the controllers start from heater off, vents shut and valve closed."},
+        {"flows": ["p_fb"], "text": "The PLC's first answers arrive with the next cycle."}
+      ]
+    },
+    {
+      "id": "silent",
+      "name": "A Zone's sensors fall silent",
+      "type": "error",
+      "intro": "An error scenario: the gateway stops sending readings for one Zone, or keeps sending values outside the plausible range.",
+      "steps": [
+        {"flows": ["g_read"], "text": "No valid reading arrives for the Zone; implausible ones are dropped and logged."},
+        {"flows": ["i1", "o1", "s_cmd"], "text": "Climate Control keeps computing on the Zone's last valid reading, however old, and its commands keep going out."},
+        {"flows": ["v_alm", "a_out"], "text": "After 3 cycles without a valid reading Alarm Monitoring raises the sensor silent alarm and posts it to the panel."},
+        {"flows": ["s_rep", "r_out"], "text": "The climate state shows the old reading as the one used; it does not say how old it is."},
+        {"flows": ["g_read", "v_alm", "a_out"], "text": "When readings return, the alarm clears at the next cycle."}
+      ]
+    },
+    {
+      "id": "refused",
+      "name": "Override outside the limits",
+      "type": "error",
+      "intro": "An error scenario: the grower types 48 °C for a Zone's air temperature.",
+      "steps": [
+        {"flows": ["p_ovr"], "text": "The panel sends PUT /zones/north/override with air_temp 48."},
+        {"flows": ["o_chk", "v_ok"], "text": "48 is above the limit of 45 for overrides, so the whole override is refused with 422 and nothing changes. A reading of 48 °C would have been accepted: the readings' limit is 50."},
+        {"flows": ["s_sp", "c1"], "text": "The Zone keeps the Setpoints it had."}
+      ]
+    },
+    {
+      "id": "sim",
+      "name": "Simulation",
+      "type": "normal",
+      "intro": "python3 -m greenhouse simulate: the service runs against an in-process plant model, for tests and demos.",
+      "steps": [
+        {"flows": ["x_read"], "text": "The plant model sends each Zone's readings to the service's readings port."},
+        {"flows": ["x_cyc"], "text": "Once they have arrived it lets the service run one cycle, on simulated time: 10 s of greenhouse time pass in milliseconds."},
+        {"flows": ["c1", "c2", "i1", "o1"], "text": "Control runs as usual."},
+        {"flows": ["x_cmd"], "text": "The commands go to the plant model instead of the PLC."},
+        {"flows": ["x_fb"], "text": "It applies them and answers with the actuated values, the panel switch always on remote."}
+      ]
+    },
+    {
+      "id": "spec",
+      "name": "Interface description",
+      "type": "build",
+      "intro": "At build time, not at run time: how other teams learn the service's messages and endpoints.",
+      "steps": [
+        {"flows": ["ispec"], "text": "python3 -m greenhouse spec builds the description from the code's own message types and limits."},
+        {"flows": ["i_spec"], "text": "The JSON goes to the teams that build against the service, such as the panel's."}
+      ]
+    }
+  ],
+  "code": {
+    "reading": "skill functional-architecture-diagram, references/reading.md",
+    "functions": {
+      "sched": {"status": "own", "unit": "DaySchedule", "text": "Its own type in its own module, greenhouse/schedule.py. The Service builds it from the settings (greenhouse/service.py:22) and asks it once a cycle (:44)."},
+      "store": {"status": "own", "unit": "StateFile", "text": "Its own type, StateFile in greenhouse/store.py. When it restores and when it saves is decided in the Service (greenhouse/service.py:32-34 and :51), which also hands the restored modes to ClimateControl and keeps the overrides itself."},
+      "ispec": {"status": "own", "unit": "spec.py", "text": "Its own module, greenhouse/spec.py. It imports the message types and limits of four other functions' units to describe them (greenhouse/spec.py:6-9)."},
+      "ovr": {"status": "shared", "unit": "ApiHandler · Service", "text": "Its own logic lies inline in the HTTP handler: _put_override (greenhouse/api.py:66-85, about 20 lines) parses the values, checks them against its own copy of the limits (:9-13, :78-80) and writes them into the Service's overrides dictionary; do_DELETE (:87-98) clears them. Laying the overrides over the schedule is one line in the Service (greenhouse/service.py:46). The wiring http.server needs is do_PUT's dispatch (greenhouse/api.py:43-64). ApiHandler also holds State Reporting's do_GET (:37-41), the mode and manual endpoints (:51-56) and the acknowledgement stub (:100-106). The sibling Climate mode endpoint shows the other wiring: its handler is two lines (:52-53) that call ClimateControl.set_mode. No function under http.server is own: that logic sits in ClimateControl, shared too."},
+      "mode": {"status": "shared", "unit": "ClimateControl", "text": "Its logic is ClimateControl's Climate mode part (greenhouse/control.py:87-114, about 28 lines: restore, set_mode with the switch to manual starting from the last commands at :98-99, set_manual) and the manual branch of run_cycle (:124-125). The class also holds Climate Control, Command Sending and State Reporting."},
+      "val": {"status": "spread", "unit": "readings.py · ApiHandler", "text": "Its own module, greenhouse/readings.py: the plausible range (:13-17), validate (:34-52, about 18 lines), and the latest reading per Zone as module-level dictionaries (:29-30, :55-61). The same check is done a second time, with another policy, for Setpoint overrides in greenhouse/api.py:78-80: refused with 422 instead of dropped, against a copy of the limits (greenhouse/api.py:9-13) whose air temperature goes to 45 instead of 50. Overrides restored from the state file are checked against neither (greenhouse/service.py:34)."},
+      "ctl": {"status": "shared", "unit": "ClimateControl · controllers", "text": "Its own logic is the three controller classes (greenhouse/control.py:29-66, about 35 lines, each its own type) and the dispatch in ClimateControl.run_cycle (:126-131). The cycle that drives it runs in the Service (greenhouse/service.py:42-63). ClimateControl also holds Climate Mode Handling, Command Sending and State Reporting."},
+      "send": {"status": "shared", "unit": "ClimateControl", "text": "Its own logic is ClimateControl._send (greenhouse/control.py:138-143) and _take_feedback (:145-152), about 15 lines on ClimateControl's own socket (:73-74), with greenhouse/net.py's helpers. The class also holds Climate Mode Handling, Climate Control and State Reporting."},
+      "rep": {"status": "shared", "unit": "ClimateControl · Service · ApiHandler", "text": "Its own logic is ClimateControl.status (greenhouse/control.py:156-168, about 13 lines), which reads the dictionaries Climate Mode Handling, Climate Control and Command Sending keep, and Service.status (greenhouse/service.py:65-67). The handler is three lines of wiring (greenhouse/api.py:37-41)."},
+      "alarm": {"status": "partial", "unit": "AlarmMonitor", "text": "Frost and sensor silent are built, in their own type, AlarmMonitor (greenhouse/alarms.py:29-75). Acknowledgement is not: the acknowledged field (greenhouse/alarms.py:26) is never set, and POST /alarms/{id}/ack answers 501 (greenhouse/api.py:100-106). The Service triggers the check after each cycle (greenhouse/service.py:48)."},
+      "msg": {"status": "own", "unit": "net.py", "text": "Its own module, greenhouse/net.py: send_json, receive_pending and DatagramListener."},
+      "plant": {"status": "own", "unit": "simulate.py", "text": "Its own module, greenhouse/simulate.py: the Plant model (:20-45) and the driver that runs the cycles (:48-75). The driver reads readings.last_seen directly to wait for the readings (:66)."}
+    },
+    "findings": [
+      {
+        "ids": ["mode", "ctl", "send", "rep"],
+        "text": "One class, four functions. ClimateControl (greenhouse/control.py:69-168) holds Climate Mode Handling (:87-114), Climate Control's dispatch (:118-136), Command Sending with the PLC's answers (:138-152) and State Reporting's zone state (:156-168), all on the same per-Zone dictionaries and one lock."
+      },
+      {
+        "ids": ["val", "ovr", "o_chk", "v_ok"],
+        "type": "interface",
+        "text": "No call carries the override to the limits check or the verdict back: the HTTP handler checks inline (greenhouse/api.py:78-80) against its own copy of the limits (greenhouse/api.py:9-13), not the plausible range in greenhouse/readings.py:13-17. The two copies already differ: air temperature up to 45 for overrides, up to 50 for readings."
+      },
+      {
+        "ids": ["v_alm"],
+        "type": "interface",
+        "text": "No call or message carries the latest readings to Alarm Monitoring: it reads Reading Validation's module-level dictionaries directly (greenhouse/alarms.py:43, :46), without the lock that guards them (greenhouse/readings.py:59-61). Climate Control gets the same readings through a call, snapshot (greenhouse/readings.py:64-66)."
+      },
+      {
+        "ids": ["alarm", "ctl"],
+        "type": "dependency",
+        "text": "Alarm Monitoring imports below, the hysteresis helper of Heating Control, from greenhouse/control.py (greenhouse/alarms.py:11, used at :48; defined at greenhouse/control.py:24-26). The diagram has no flow between the two, and no information passes."
+      },
+      {
+        "ids": ["ispec", "val", "ovr", "mode", "alarm"],
+        "type": "dependency",
+        "text": "Interface Description imports the message types and limits of four functions' units (greenhouse/spec.py:6-9): Reading and PLAUSIBLE, OVERRIDE_LIMITS, MODES and Commands, Alarm. No flow runs between them; at build time it only reads their definitions."
+      },
+      {
+        "ids": ["ovr", "mode", "p_ovr", "p_mode"],
+        "text": "Two endpoints, two wirings. The Setpoint override endpoint holds its logic in the handler (greenhouse/api.py:66-98); the sibling Climate mode endpoint calls ClimateControl.set_mode and replies (greenhouse/api.py:52-53)."
+      },
+      {
+        "ids": ["ctl", "ovr", "alarm", "store"],
+        "text": "The Service is no function of its own: it runs the cycle (greenhouse/service.py:55-63), lays the overrides over the schedule (:46), triggers the alarm check (:48), decides when the state file is written (:51), and keeps the overrides themselves (:26)."
+      },
+      {
+        "ids": ["rep", "s_rep"],
+        "text": "The zone state is drawn as coming from Command Sending, but ClimateControl.status (greenhouse/control.py:156-168) reads what three functions keep: the Climate mode, the Setpoints, reading and commands of the last cycle, and the PLC's last answer."
+      },
+      {
+        "ids": ["alarm", "p_ack"],
+        "text": "Alarm acknowledgement is partly there: a field nothing sets (greenhouse/alarms.py:26) and an endpoint that answers 501 (greenhouse/api.py:100-106); the README names it as planned."
+      },
+      {
+        "ids": ["sched", "store", "msg", "ispec", "plant"],
+        "text": "What already matches: greenhouse/schedule.py is Day Schedule, greenhouse/store.py is Mode and Override Storage, greenhouse/net.py is Datagram Messaging, greenhouse/spec.py is Interface Description and greenhouse/simulate.py is Plant Simulation."
+      }
+    ]
+  },
+  "hidden": {"label": "Simulation and build time", "flags": ["sim", "build"]},
+  "openEndsLead": "What the diagram shows as missing or undecided. Whether each is a gap is the team's call.",
+  "openEnds": [
+    {"end": "Freshness of readings", "status": "to judge: Climate Control keeps working on a Zone's last valid reading however old; only the sensor silent alarm tells.", "where": "I1 readings; scenario A Zone's sensors fall silent"},
+    {"end": "Command follow-up", "status": "to judge: nothing compares the actuated values with the commands, also while a panel switch stays on local.", "where": "actuated values, panel switch → Command Sending; scenario Panel switch to local"},
+    {"end": "Manual commands after a restart", "status": "to judge: only the Climate mode is saved, so a Zone restored in manual sends heater off, vents shut and valve closed.", "where": "Mode and Override Storage; scenario Start-up"},
+    {"end": "Back to automatic", "status": "to judge: the controllers resume from their own state of before the manual period, not from the manual commands, so the vents can jump.", "where": "C2 climate mode, manual commands"},
+    {"end": "Alarm delivery", "status": "to judge: an alarm is posted once; when the panel cannot be reached it is only logged, and without an alarm endpoint every alarm is.", "where": "alarms → Grower's panel"},
+    {"end": "Alarm acknowledgement", "status": "planned in the README; the endpoint answers 501.", "where": "acknowledgement (planned)"},
+    {"end": "Strategic row", "status": "to judge: both strategic functions only set things up at start; nothing decides across the Zones while the service runs.", "where": "Day Schedule, Mode and Override Storage"}
+  ],
+  "conceptsLead": "The words on the diagram and how they relate to the service's glossary (examples/greenhouse/GLOSSARY.md). Rows marked no are candidates for the glossary.",
+  "conceptsNote": "Glossary terms the diagram shows only in its texts: Greenhouse, Actuator, Plausible range.",
+  "concepts": [
+    {"term": "Function", "meaning": "A box: something the service does, named with a noun phrase. The paper calls these modules.", "where": "every box", "glossary": "no"},
+    {"term": "Zone", "meaning": "A part of the greenhouse with its own sensors and Actuators, controlled on its own.", "where": "the texts, per Zone", "glossary": "yes"},
+    {"term": "Climate reading", "meaning": "One Zone's air temperature, humidity and soil moisture at one moment; dropped when a value is outside the plausible range.", "where": "climate readings, I1 readings, latest readings", "glossary": "yes"},
+    {"term": "Setpoint", "meaning": "The value the service steers a Zone's air temperature, humidity or soil moisture towards.", "where": "scheduled setpoints, C1 setpoints", "glossary": "yes"},
+    {"term": "Day schedule", "meaning": "A day and a night profile of Setpoints, with the times the day and the night start.", "where": "Day Schedule, scheduled setpoints", "glossary": "yes"},
+    {"term": "Setpoint override", "meaning": "A Setpoint the grower entered for one Zone, replacing the Day schedule's until cleared.", "where": "setpoint override, setpoint overrides, override to check", "glossary": "yes"},
+    {"term": "Climate mode", "meaning": "Per Zone, automatic (the service computes the commands) or manual (the grower's commands go out). The only mode in this service.", "where": "climate mode, C2, climate modes", "glossary": "yes"},
+    {"term": "Manual commands", "meaning": "The Actuator commands the grower set for a Zone in manual.", "where": "climate mode, manual commands", "glossary": "yes"},
+    {"term": "Actuator command", "meaning": "Heater on or off, vent opening in percent, irrigation valve open or closed.", "where": "O1 actuator commands, actuator commands", "glossary": "yes"},
+    {"term": "Actuated values", "meaning": "What the PLC reports it has applied, in its answer to each command.", "where": "actuated values, panel switch", "glossary": "yes"},
+    {"term": "Panel switch", "meaning": "The switch per Zone on the PLC's local panel: remote, the PLC follows the service; local, the grower runs the Actuators by hand.", "where": "actuated values, panel switch; Who controls the Actuators", "glossary": "yes"},
+    {"term": "Cycle", "meaning": "One pass over all Zones, every 10 s by default; in simulation, started by the plant model.", "where": "cycle (simulation), the chain", "glossary": "yes"},
+    {"term": "Alarm", "meaning": "Frost or sensor silent, raised and cleared per Zone.", "where": "alarms, Alarm Monitoring", "glossary": "yes"},
+    {"term": "Acknowledgement", "meaning": "The grower confirming an alarm has been seen. Planned.", "where": "acknowledgement (planned)", "glossary": "yes"},
+    {"term": "Zone state, climate state", "meaning": "What the panel reads per Zone: Climate mode, Setpoints, the reading used, the commands, the actuated values and the panel switch; the climate state adds whether it is day.", "where": "zone state, climate state", "glossary": "no"},
+    {"term": "Settings", "meaning": "The environment variables read once at start.", "where": "settings", "glossary": "no"},
+    {"term": "State file", "meaning": "The JSON file the Climate modes and Setpoint overrides are kept in across restarts.", "where": "stored modes and overrides, saved modes and overrides", "glossary": "no"},
+    {"term": "Interface description", "meaning": "The JSON description of the messages and endpoints that python3 -m greenhouse spec prints.", "where": "interface description", "glossary": "no"}
+  ]
+}
