@@ -185,15 +185,27 @@ module or a type: something with a name and a boundary of its own. Judge
 every function at that grain: a function whose logic sits in a type of its
 own is `own` with that type as its unit, also when the file holds more; one
 whose logic lies as loose functions among another function's code is
-`shared`. Look both ways:
+`shared`.
+
+The status follows the function's main unit, the one that holds the larger
+part of its own logic: `own` when that unit is the function's alone, `shared`
+when it also holds other functions. A function is `spread` only when the same
+rule or decision is written in two places (a copy, or two policies for one
+thing), or when no unit holds about two-thirds of its logic. A smaller piece
+elsewhere (a helper, a value worked out at start, a default) is named in the
+entry's text and leaves the status as it is: when every function is `spread`,
+the record tells a reader nothing. Look both ways:
 
 - **From the code**: which function does each unit belong to?
 - **From the function**: where else is its work done? Search the code for the
   call that does it (the validator, the cache write, the publish), not for
-  the unit you already know. A second place makes the function `spread`:
-  record it in the function's entry and as a finding, with what differs
-  between the places; the diagram needs the flow from the function that
-  hosts it (step 3).
+  the unit you already know. A second place that applies the function's
+  rule again makes the function `spread`: record it in the function's entry
+  and as a finding, with what differs between the places; the diagram needs
+  the flow from the function that hosts it (step 3). Two functions that call
+  the same method of a type they both handle (its topic name, its
+  serialisation) do not do each other's work: that rule is written once, on
+  the type.
 
 A reader will ask of every function that is not `own` what a split or a merge
 would move, so record it now, while you have the code open:
@@ -207,7 +219,9 @@ would move, so record it now, while you have the code open:
 - **Dependencies without a flow**: list what each function's unit imports or
   calls from another function's unit. Where the diagram has no flow between
   the two, either the flow is missing (draw it) or it is a finding of type
-  `dependency`.
+  `dependency`. What the start-up function hands the others when it builds
+  them is start-up settings (step 3, Budget): told in the details, neither
+  drawn nor a finding.
 - **Flows without an interface**: a flow that no call, type or message
   carries in the code is a finding of type `interface`, with what carries it
   instead (shared state, a convention).

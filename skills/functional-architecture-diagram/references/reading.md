@@ -16,7 +16,7 @@ right somewhere, so every mismatch gets a verdict with a reason.
 | Record | Means | Implies | How strong |
 |---|---|---|---|
 | `own` | the function has its own code unit | a change to the function is made in one place; nothing to do | the method's intended state [BP10 §3.1] |
-| `spread` | its work is done in several units | a change has to be found and made in each (Shotgun Surgery [Fowler18]); the copies drift apart | correlates with defects in three Java projects, partly explained by size, no causal proof [Eaddy08]; can be a sound trade-off [Passos21] |
+| `spread` | the same rule is written in two places, or no unit holds most of its work | a change has to be found and made in each (Shotgun Surgery [Fowler18]); the copies drift apart | correlates with defects in three Java projects, partly explained by size, no causal proof [Eaddy08]; can be a sound trade-off [Passos21] |
 | `shared` | its unit also holds other functions | the unit changes for several reasons (Divergent Change [Fowler18]); a change for one function can break another, and the function cannot be tested alone | design argument, no measured harm [SMC74; Martin14] |
 | `partial` | partly built | belongs on the roadmap, not in a refactoring [Spijkman21 §3.1] | n/a |
 | finding of type `dependency` | code of one function uses code of another, with no flow between them | the diagram misses a flow, or a helper sits in the wrong unit, or the code crosses a line the team wants kept (a divergence [Murphy95 §2]) | information first; decide per case |

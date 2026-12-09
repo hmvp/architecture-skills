@@ -87,6 +87,14 @@ repository, drawn by following the skill.
 - **"One function, one box" outranks the budget.** A flow the rule asks for
   is never folded to get under 65 elements; a figure that says something
   false is worse than a full one.
+- **`spread` means a rule written twice, or no main unit.** A function's
+  status follows the unit that holds most of its logic; a small piece
+  elsewhere is named in the text. With "any second place makes it spread",
+  nine of ten functions of one service came out spread and the record said
+  nothing.
+- **Start-up settings are told, not drawn.** What the start-up function hands
+  the others when it builds them is neither a flow nor a finding; rechecks
+  that drew them put long lines across the figure.
 - **The skill assumes nothing about where it is installed** or which
   repository it draws. Commands are given relative to the skill's directory,
   a model names the reading guide by skill and file, and the checker finds
