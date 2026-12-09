@@ -789,7 +789,7 @@ def check_overlays(model, rep):
 # `path.ext:12`, `path.ext:12-18`, and a bare ` :30` that follows one and means the same file.
 CITED = re.compile(r"(?:(?<![\w/.-])([\w./-]+\.[A-Za-z]{1,5}|[\w./-]*(?:[Jj]ustfile|Dockerfile|Makefile))|(?<=[\s(]))"
                    r":(\d+)(?:-(\d+))?(?!\d)")
-SKIP_DIRS = {".git", "node_modules", "target", ".venv", "dist", "__pycache__", ".pnpm-store"}
+SKIP_DIRS = {".git", "node_modules", "target", ".venv", "dist", "__pycache__", ".pnpm-store", ".pytest_cache", ".ruff_cache", ".mypy_cache"}
 
 
 def strings(o):
@@ -836,11 +836,13 @@ def cited_file(root, repo, files, path):
     """The files a cited path can mean.
 
     A path starting with "/" is taken from the repository root. Any other path means the
-    service's own file if it has one, else the file at that path from the repository root,
-    else whatever in the repository ends in it.
+    service's file at that path, else the service's files that end in it, else the file at
+    that path from the repository root, else whatever in the repository ends in it.
     """
     if path.startswith("/"):
         return [f for f in [repo / path.lstrip("/")] if f.is_file()]
+    if (root / path).is_file():
+        return [root / path]
     hits = [f for f in files.get(Path(path).name, []) if f.as_posix().endswith("/" + path.lstrip("./"))]
     own = [f for f in hits if root in f.parents]
     if own:
