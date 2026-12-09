@@ -17,7 +17,7 @@ Text is plain: no HTML or markdown anywhere.
 | `details` | required: `{<box id>: {text, files?}}`; feeds the details panel and the box tooltip (name + first sentence of `text`); `files` is shown in mono above the text |
 | `scenarios` | required list, below |
 | `code` | optional: code overlay, below |
-| `hidden` | optional: `{label, flags}`; elements with any of `flags` (from `sim`, `build`) start hidden; a toggle labelled `label` shows them |
+| `hidden` | optional: `{label, flags}`; elements with any of `flags` (from `sim`, `build`) start hidden; a toggle labelled `label` in the View row shows them |
 | `openEnds` | optional list of `{end, status, where}`: the Open ends table |
 | `openEndsLead` | optional: the text above it (default: a fixed sentence) |
 | `concepts` | optional list of `{term, meaning, where, glossary}`: the Concepts table |
@@ -86,9 +86,10 @@ level 1 while the scenario shows (timings of the chain). `steps`: `[{flows, text
 lit in this step; `same: true` gives the step the number of the step before (order open). A scenario that lists a hidden element
 switches the hide toggle on.
 
-`code`: `{reading, functions: {<level-1 box id>: {status, unit, text}}, findings: [{ids, text, type?}]}`. Adds the last chip
-"Code vs diagram" (`#code`): a dot on each listed box (`own` green: own code unit, `spread` amber: spread over several units,
-`shared` red: shares a unit, `partial` violet: partly built), `unit` under the box, `text` in the details panel with what the
+`code`: `{reading, functions: {<level-1 box id>: {status, unit, text}}, findings: [{ids, text, type?}]}`. Adds the toggle
+"Code vs diagram" (`#code`) to the View row under the scenarios, which holds what is a way of looking and not a scenario: a
+dot on each listed box (`own` green: own code unit, `shared` amber: shares a unit, `spread` red: spread over several units,
+the one with measured harm behind it, `partial` violet: partly built), `unit` under the box, `text` in the details panel with what the
 status means for a change; the findings are its steps, `ids` lit. The id `code` is then reserved.
 - `reading`: always `skill functional-architecture-diagram, references/reading.md`. It tells whoever reads the model, a
   person or an agent without this skill loaded, where the records' implications are. It names the skill, not a path: the
