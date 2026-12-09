@@ -89,7 +89,9 @@ Follow the method's order:
    operational: it sits beside or below what it watches. Settings read once
    at start are not steering. A band that would stay empty is left out.
 3. **Strategic** on top: what sets the service up or decides across the whole.
-4. **Supportive** at the bottom: the mechanism the others run on.
+4. **Supportive** at the bottom: the mechanism the others run on. It gets
+   no arrows for what it carries; its details name the functions that run
+   on it.
 5. Connect each external product to the function that deals with it.
 
 | Kind of service | Operational flow is | Steering is usually |
@@ -120,8 +122,7 @@ strategic function that reads them, draw an onward flow only where a scenario
 follows that setting, and put the rest in the details. What one function
 works out at start for another (filters, tables, schemas) is information like
 any other. When the budget still does not hold, fold into the details in this
-order: remaining settings flows, mechanism lines that would cross a flow,
-build-time elements. A flow that "one function, one box" asks for is never
+order: remaining settings flows, build-time elements. A flow that "one function, one box" asks for is never
 folded: without it the figure says something false. When only such flows keep
 the figure over 65, leave it over and say so in the report; a clean layout
 matters more than the count.

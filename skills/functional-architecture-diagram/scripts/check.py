@@ -18,7 +18,7 @@ KINDS = {"strat", "tact", "oper", "supp", "ext", "prod"}
 SMALL_WORDS = {"and", "of", "the", "to", "for", "in", "on", "per", "with"}
 FUNCTION_KINDS = {"strat", "tact", "oper", "supp"}
 BOX_FLAGS = {"sim", "build", "ctx", "plan"}
-FLOW_KINDS = {"", "trig", "mech", "plan"}
+FLOW_KINDS = {"", "trig", "plan"}
 FLOW_FLAGS = {"sim", "build"}
 SCENARIO_TYPES = {"chain", "normal", "start", "error", "build"}
 STATUSES = {"own", "spread", "shared", "partial"}
@@ -318,7 +318,10 @@ def check_fields(model, rep):
                     rep.error(title, f"box {bid}: unknown flags {sorted(set(b['flags']) - BOX_FLAGS)}")
         for fl in flows_of(fig):
             if required(rep, f"{title} flow {fl.get('id')}", fl, "flow"):
-                if (fl.get("kind") or "") not in FLOW_KINDS:
+                if fl.get("kind") == "mech":
+                    rep.error(title, f"flow {fl['id']}: mechanism lines are no longer drawn: a supportive function has no "
+                                     "arrows for what it carries; name the functions that run on it in its details")
+                elif (fl.get("kind") or "") not in FLOW_KINDS:
                     rep.error(title, f"flow {fl['id']}: kind {fl['kind']!r} is not one of {sorted(FLOW_KINDS)}")
                 if set(fl.get("flags") or []) - FLOW_FLAGS:
                     rep.error(title, f"flow {fl['id']}: unknown flags {sorted(set(fl['flags']) - FLOW_FLAGS)}")

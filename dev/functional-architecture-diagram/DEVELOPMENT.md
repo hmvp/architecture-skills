@@ -66,8 +66,13 @@ repository, drawn by following the skill.
   crowds the figure. A louder code overlay was tried and rejected.
 - **Words come from the service's own glossary**, and a box is called a
   function because "module" often means something else in the domain.
-- **A mechanism is drawn only where it fits.** A messaging function at the
-  bottom is an example of a supportive function, not a rule.
+- **A supportive function is a box without arrows.** A messaging function at
+  the bottom is an example of one, not a rule. The paper draws its own
+  communications module without flows and says they are left out for
+  readability; information runs straight between an external product and the
+  function that uses it. The skill once drew dashed "mechanism" lines from
+  the supportive box: no source of the method has them, and a diagram that
+  drew them to some users said the others did not use it.
 - **Simulation and build time are hidden by default**, unless build time is
   the service's main work.
 - **A function is one box**, however many places in the code do its work.

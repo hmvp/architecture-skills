@@ -46,11 +46,14 @@ leaves open. "Summary" marks a source read only as an abstract or summary.
   with its feedback. [BP10 §4.1b, §4.2]
 - A **trigger** starts something and carries no information: dotted, kind
   `trig`. [Arcadia §4.7]
-- A **mechanism** is what a function runs on, drawn from below, kind `mech`,
-  unlabelled. The information itself is still drawn between the function and
-  the external product; the mechanism line says what carries it. A supportive
-  function has a flow of its own only when an external product talks to the
-  mechanism itself (a health endpoint). [IDEF0 §3.2.2.3]
+- A **supportive** function has no arrows for what it carries or serves. The
+  information is drawn between the external product and the function that
+  uses it, never through the carrier, and the supportive function's details
+  name the functions that run on it. It has a flow only for information it
+  exchanges itself (a health check that asks the broker for a ping). The
+  paper draws its supportive communications module this way and says its
+  flows are left out for readability; a line to some of its users would say
+  the others do not use it. [BP10 §4.2, Figs. 6 to 8; Arcadia §5.14]
 - A **planned** flow or function is grey and dashed (`plan`), and exists only when the
   code or the docs name the plan. [Spijkman 2019, lessons 8 and 14]
 - A decomposed function's boundary flows carry codes on both levels: C for

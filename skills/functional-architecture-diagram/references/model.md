@@ -57,7 +57,7 @@ muted text, `anchor` `start` (default), `middle` or `end`.
 
 `flows` is a list: `{id, from, to, label, full?, kind?, flags?, pts, lab?}`. `pts` runs from `from` to `to`; the arrowhead is at the end.
 `label` is drawn on the figure, `full` (default `label`) in the tooltip and the details panel. Kinds: `""` information flow (solid),
-`trig` trigger (dotted, carries no information), `mech` mechanism (amber dashed, from a supportive box, no label), `plan` planned
+`trig` trigger (dotted, carries no information), `plan` planned
 (grey dashed, italic label). Flags `sim` (dotted) and `build` (dashed) as for boxes.
 
 Point shorthands in `pts` (build.py turns them into `[x, y]`; the page only sees absolute points):
@@ -146,7 +146,7 @@ Errors (check.py exits 1; build.py still writes the page and exits 1):
 
 Notes (`NOTE`, shown but not counted as warnings; look at the screenshot and move the label if it reads badly): a scenario badge
 on its own flow's label, where the flow is too short for both; a code-view unit text crossed by a flow in both of its spots;
-a level-1 strat, tact or oper function with no outgoing or no incoming flow (mechanism and planned flows not counted,
+a level-1 strat, tact or oper function with no outgoing or no incoming flow (planned flows not counted,
 planned functions skipped): find who uses its result or what feeds it, in the code; no repository above the model holds the
 `meta.service` directory, so the citations were not checked.
 

@@ -89,7 +89,6 @@ svg.nosim .hid{display:none}
 .badge circle,.badge rect{fill:var(--path)}.badge.cur circle,.badge.cur rect{fill:var(--accent);stroke:var(--ink);stroke-width:2}
 .badge text{font:600 11px Inter,sans-serif;fill:#fff}
 .e.trig path.l{stroke-dasharray:1.5 5;stroke-linecap:round;stroke-width:2.2}
-.e.mech path.l{stroke:var(--sp);stroke-width:1.6;stroke-dasharray:5 3}
 .e.plan path.l{stroke:var(--muted);stroke-dasharray:3 4}
 .lab.plan text{fill:var(--muted);font-style:italic}
 .pill rect{fill:var(--path)}.pill text{font:600 11px Inter,sans-serif;fill:#fff}
@@ -157,7 +156,7 @@ if(concepts.length||tables.length){
  tables.forEach((t,i)=>{h+=(!concepts.length&&!i?`<h2>${esc(t.title)}</h2>`:`<h3 style="margin-top:18px">${esc(t.title)}</h3>`)+lead(t.lead)+table(t.columns,t.rows)});
  h+='</section>';
 }
-const mechFrom=[...new Set(L1.flows.filter(e=>e.kind==='mech').map(e=>L1.boxes[e.from]?.name).filter(Boolean))];
+const suppNames=Object.values(L1.boxes).filter(b=>b.kind==='supp'&&!flags(b).some(f=>(M.hidden?.flags||[]).includes(f))).map(b=>b.name);
 const chain=M.scenarios.find(s=>s.type==='chain');
 const flagName={sim:'simulation',build:'build-time'};
 h+=`<section class="band"><h2>Conventions used</h2><ul class="rules">
@@ -165,7 +164,7 @@ h+=`<section class="band"><h2>Conventions used</h2><ul class="rules">
 <li><b>Flows</b> are arrows carrying information, named in lower case. Most come in request and feedback pairs.</li>
 <li><b>Vertically</b> modules are ordered by control: strategic on top, tactical (control and monitoring) below them, operational (execution) under those, supportive (platform) at the bottom. Colour marks the level, as the paper allows: violet strategic, blue tactical, teal operational, amber supportive; grey boxes are external products.</li>
 <li><b>Horizontally</b> they follow the flow of execution: input functions left, processing in the middle, output right; external products outside the scope, inputs left and outputs right.</li>
-${mechFrom.length?`<li><b>Mechanism</b> arrows (amber, from below) show which functions run on ${esc(mechFrom.join(' and '))}, as IDEF0 draws mechanisms.</li>`:''}
+${suppNames.length?`<li><b>Supportive</b> functions (${esc(suppNames.join(', '))}) are what the others run on. Their flows are left out for readability, as the paper does; the details of each say which functions use it. A supportive function has an arrow only for information it exchanges itself.</li>`:''}
 <li><b>Triggers</b> are dotted: they start something but carry no information. <b>Planned</b> ${Object.values(L1.boxes).some(b=>flags(b).includes('plan'))?'functions and flows are':'flows are'} grey and dashed.</li>
 ${L2S.length?`<li><b>Codes</b> C (control, from above), I (input, from the left) and O (output) tie a decomposed function's boundary flows to the level above, as IDEF0 does.</li>`:''}
 <li><b>Scenarios</b> overlay numbered flows: a partial order, so steps with the same number may happen in any order (van der Werf &amp; Kaats 2015).${chain?` ${esc(chain.name)} is the one functional chain, shown whole with its timing (Arcadia).`:''} Dotted boxes and flows run only in simulation, dashed ones at build time.</li>
@@ -352,7 +351,7 @@ document.addEventListener('keydown',ev=>{if(!cur)return;if(ev.key==='ArrowRight'
 /* ---------- checks line: every information flow in a scenario (Arcadia), level 2's boundary codes match level 1 (IDEF0) ---------- */
 {
  const used=new Set(S.filter(x=>!x.code).flatMap(x=>x.steps.flatMap(st=>st[0])));
- const missing=L1.flows.filter(e=>!['mech','plan'].includes(e.kind||'')&&!used.has(e.id)).map(e=>e.id);
+ const missing=L1.flows.filter(e=>(e.kind||'')!=='plan'&&!used.has(e.id)).map(e=>e.id);
  const codes=(es,of)=>es.filter(e=>(e.from===of||e.to===of)&&/^[CIO]\d/.test(e.label||'')).map(e=>e.label.match(/^[CIO]\d+/)[0]+(e.to===of?' in':' out'));
  const codeSet=(es,of)=>[...new Set(codes(es,of))].sort().join(','); // a boundary flow may fork, so a code counts once
  const bad=L2S.filter(f=>codeSet(L1.flows,f.of)!==codeSet(f.flows,f.of)).map(f=>F1.name(f.of));
