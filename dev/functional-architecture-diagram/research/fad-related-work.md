@@ -7,14 +7,27 @@ a FAD with levels 0/1/2 and scenario overlays borrow from later work?
 
 ## 1. Short answer
 
-The **drawing conventions have not moved.** No later paper revises the FAD notation: boxes with noun
-names, lowercase flows, strategic/tactical/operational/supportive bands, input left and output right.
-The Utrecht follow-ups changed what surrounds the diagram:
+No later paper **sets out a new FAD notation, and none restates the 2010 one.** The placement in bands
+(strategic, tactical, operational, supportive; input left, output right) rests on the 2010 paper alone.
+The figures of the later papers, checked 2026-12-09, do not keep it:
+
+- Only Spijkman et al. 2019 draws a FAD in the 2010 notation: boxes with noun names, labelled flows and
+  a scope rectangle. Four bands cannot be made out in its figures.
+- Seele 2013 drops the notation and the placement in so many words.
+- van der Werf & Kaats 2015 draw features inside the modules and the flows between features.
+- Dingenouts et al. 2023 use a notation of their own.
+- Molenaar et al. 2020 and Spijkman et al. 2021 show feature diagrams and no FAD.
+
+The details are with each source below. The Utrecht follow-ups changed what surrounds the diagram:
 
 - **Semantics and scenarios.** van der Werf & Kaats (2015) define a FAM as a tuple and a scenario as a
-  *partial order over information flows*, drawn as a numbered overlay. That is the "future work" in
-  section 5 of the 2010 paper. They also derive the flows from event logs, which makes the diagram
-  checkable against a running system.
+  *partial order over information flows*, drawn as a numbered overlay. The overlay as such is older. The
+  2008 method that the FAD notation comes from has a Scenario Overlay: broad lines without numbers,
+  drawn over the function diagram (source 19, sect. 3.3). The 2010 paper does not mention it and names
+  scenarios as future research (sect. 5). The 2015 paper presents the overlay as something "one can
+  use", not as its contribution, and does not cite the 2008 paper. Among the sources read, what it adds
+  is the partial order and the numbers. They also derive the flows from event logs, which makes the
+  diagram checkable against a running system.
 - **Interaction checking.** Dingenouts, Klijs & van der Werf (2023, INORA) keep the functional view
   but model each interaction as a choreography and model-check it with Petri nets. This is the newest
   FAD-line paper I found.
@@ -40,7 +53,11 @@ or metadata.
 
 1. **Brinkkemper & Pachidi 2010.** Read in full. Baseline. Scenarios appear
    only as future work (sect. 5: "In our future research we intend to inspect the incorporation of
-   scenarios with the functional architecture diagrams"). Table 1, adapted from Bass et al., lists
+   scenarios with the functional architecture diagrams"). That sentence is the only place where the word
+   scenario occurs. The paper cites the 2008 method (source 19) once, in sect. 3.1, for "the notation
+   and rules of Enterprise Function Diagrams", and does not mention that method's Scenario Overlay.
+   Brinkkemper is an author of both papers. Why the overlay was left out is not stated. Table 1, adapted
+   from Bass et al., lists
    "Separation of modules that “produce data” from modules that “consume data”". Section 5 claims the
    placement convention achieves this. The paper gives no separate notation for it.
 2. **Salfischberger, van de Weerd, Brinkkemper 2011**, *The Functional Architecture Framework for
@@ -51,11 +68,15 @@ or metadata.
    management, not notation.
 3. **Seele 2013**, MSc thesis *Modeling Functionality in Software Architecture*,
    <https://studenttheses.uu.nl/handle/20.500.12932/14922>. Read sections 4.3 and 5.2; on 2026-12-09 also
-   section 4.2 and the passages a keyword search found in sections 4.1, 5.3 and 7.3 (text only, figures
-   not seen; page numbers are the thesis's own). Published as Seele, Syed, Brinkkemper, WICSA 2014,
-   <https://doi.org/10.1109/WICSA.2014.40> (not read). Leaves the notation open, drops the placement
-   scheme, numbers the arrows with the text in a legend, and adds technical requirements as modules. In
-   effect, a looser FAD.
+   section 4.2 and the passages a keyword search found in sections 4.1, 5.3 and 7.3 (of the figures,
+   only 4.1 and 5.1 seen; page numbers are the thesis's own). Published as Seele, Syed, Brinkkemper,
+   WICSA 2014, <https://doi.org/10.1109/WICSA.2014.40> (not read). Leaves the notation open, drops the
+   placement scheme, numbers the arrows with the text in a legend, and adds technical requirements as
+   modules. In effect, a looser FAD.
+   - Sect. 5.2 (pp. 33–34): its notation "is not related to the one developed and used by Brinkkemper and
+     Pachidi (2010)", and "The layout of the architecture does not follow a placement scheme." Fig. 5.1
+     (p. 35) shows it: five boxes, numbered arrows, no bands. Sect. 4.2.1 and Fig. 4.1 only
+     restate the 2010 bands as part of the summary of the original method.
    - Sect. 4.2.2 (p. 23), restating step 3 of the 2010 method: "Some correctness may be sacrificed for
      readability, for instance if one modules needs to interact with other modules in such a way as to
      obscure the main process."
@@ -74,7 +95,17 @@ or metadata.
    - Def. 5: "Formally, we represent a scenario as a partial order" over the flows. Fig. 2(b) draws the
      scenario as an overlay of numbered flows, and two flows share a number where the order between them
      is open.
+   - Sect. 4 (p. 233) brings in the overlay as something available, not as a contribution: "one can use
+     scenarios on top of the functional architecture, e.g. by creating an overlay, highlighting the
+     information flows that are executed and the order in which they should occur." The contribution
+     the paper claims is another (sect. 6, p. 241): "firstly to derive the information flows for a
+     Functional Architecture Model, and secondly to derive the internal behavior for each of the
+     modules". Its 21 references do not include Koning et al. 2008 (source 19), and it does not refer
+     to the 2010 paper's future-work sentence.
    - They note that "the consistency between the different scenarios remains a difficult task".
+   - Figures (Figs. 1, 2 and 4, checked 2026-12-09): a module is a box with its features inside, the
+     flows run between features and carry one-letter labels, and a context module stands outside the
+     system. No bands.
    - Sect. 5 derives flows from a log through a *communication behavioural profile*, then mines feature
      and module nets (inductive miner) and composes them into open Petri nets.
    - Limitations they state: the log must be complete; each feature belongs to one module; communication
@@ -92,10 +123,18 @@ or metadata.
      to sub-module to feature.
    - Table IV lessons: 8 colour coding, 10 keep the FAD and feature diagram consistent in names and depth,
      11 update the intended architecture to the actual one, 12/13 drill-down and zoom-out need linked views.
+   - Figures (Figs. 5 and 7, checked 2026-12-09): the FADs keep the 2010 boxes, labelled flows and scope
+     rectangle with its name in the lower right. Most box names are noun phrases, and the flow labels mix
+     capitals and lower case. Fig. 7 draws no external products and runs from the incoming invoice at
+     the top to payment and reporting at the bottom, so it reads as a process order, not as four
+     bands. In Fig. 5, Tools and SCANMAN Setup sit at the bottom, where a supportive row would be, but
+     nothing calls them that. That the bands are not applied is my reading of the two figures; the text
+     says nothing on placement.
 7. **Molenaar, Spijkman, Dalpiaz, Brinkkemper 2020**, *Explicit Alignment of Requirements and
    Architecture in Agile Development*, REFSQ 2020, <https://doi.org/10.1007/978-3-030-44429-7_13>. Author
    copy <https://webspace.science.uu.nl/~dalpi001/papers/mole-spij-dalp-brin-20-refsq.pdf>. Skimmed.
-   Introduces RE4SA. Superseded by item 8.
+   Introduces RE4SA. Superseded by item 8. No FAD among its four figures (Figs. 3 and 4 seen: user
+   stories against feature diagrams; Figs. 1 and 2 by caption: the RE4SA model).
 8. **Spijkman, Molenaar, Dalpiaz, Brinkkemper 2021**, *Alignment and granularity of requirements and
    architecture in agile development: A functional perspective*, IST 133:106535,
    <https://doi.org/10.1016/j.infsof.2021.106535>. Author copy
@@ -106,7 +145,9 @@ or metadata.
    - Granularity smells use out-degree-based G-scores with thresholds λ = 1.1 and µ = 1.7. Section 6.1.1
      gives rules for what counts as one feature.
    - Assumes each detailed component belongs to at most one high-level component.
-   - It credits "scenario overlays" to the 2010 paper, which only names scenarios as future work.
+   - It credits "scenario overlays" to the 2010 paper (sect. 2.2, "scenario overlays [39]"), which only
+     names scenarios as future work. The overlay is in Koning et al. 2008 (source 19).
+   - No FAD among its six figures (Fig. 3 seen: one module with its features; the others by caption).
 9. **Dingenouts, Klijs, van der Werf 2023**, *Modeling Interaction-Oriented Architectures using
    Choreographies*, PNSE'23, CEUR Vol-3430 pp. 126–142, <https://ceur-ws.org/Vol-3430/paper8.pdf>. Read
    sections 1, 4 and 5.
@@ -115,6 +156,8 @@ or metadata.
      with LoLA.
    - Limitations stated: an educational tool, no case study, and results cannot yet be shown on the
      diagram.
+   - Figures (Figs. 5, 7, 8 and 9, checked 2026-12-09): components are containers with functions inside,
+     and each arrow carries a marker for its protocol. No bands; this is not the 2010 notation.
 10. **Daun, Weyer, Pohl 2014**, *Validating the Functional Design of Embedded Systems against Stakeholder
     Intentions*, MODELSWARD 2014, <https://doi.org/10.5220/0004713103330339>. Abstract only (full text
     behind a captcha). Embedded "function-centred engineering": generates review models from the
@@ -189,16 +232,19 @@ or metadata.
     collaboration or sequence style. Use them sparingly.
 17. **ArchiMate 3.2**, <https://pubs.opengroup.org/architecture/archimate32-doc/>. The spec redirects to an
     Open Group login. Read in part on 2026-12-09, through Internet Archive copies of 2024 (text only,
-    figures not seen): sections 5.2, 5.2.1, 5.3.2 and 5.3.3 of
+    figures not seen): sections 5.2, 5.2.1 and 5.3 (with 5.3.1 to 5.3.3) of
     [chapter 5](https://web.archive.org/web/20240219181252/https://pubs.opengroup.org/architecture/archimate32-doc/ch-Relationships-and-Relationship-Connectors.html),
     sections 10.2.3, 10.2.6 and 10.2.7 of
     [chapter 10](https://web.archive.org/web/20241226114735/https://pubs.opengroup.org/architecture/archimate32-doc/ch-Technology-Layer.html),
     and sections 11.1 and 11.2 of
     [chapter 11](https://web.archive.org/web/20240420223530/https://pubs.opengroup.org/architecture/archimate32-doc/ch-Relationships-Between-Core-Layers.html).
-    Section 5.3.1 (triggering) and chapter 13 (views) not read. That triggering is a temporal or causal
-    relationship still comes from secondary summaries.
-    - 5.3.2: "The flow relationship represents transfer from one element to another." 5.3.3: "The
-      semantics of triggering and flow relationships differ."
+    Chapter 13 (views) not read.
+    - 5.3: "Two types of dynamic relationships are distinguished: triggering and flow." 5.3.1: "The
+      triggering relationship represents a temporal or causal relationship between elements." 5.3.2:
+      "The flow relationship represents transfer from one element to another", and "A flow relationship
+      does not imply a causal relationship." 5.3.3: "The semantics of triggering and flow relationships
+      differ." The specification does not say that a trigger carries no information; how the two
+      arrows are drawn (Figs. 30 and 31) was not seen.
     - 5.2.1: "The serving relationship represents that an element provides its functionality to another
       element." It is a relationship of its own next to flow, and 5.2 says such arrows point "upwards"
       towards the client or user.
@@ -212,8 +258,8 @@ or metadata.
     changes from 2011.
 19. **Koning, Bos, Brinkkemper 2008**, *A Lightweight Method for the Modelling of Enterprise
     Architectures*, ICSOC 2008 Workshops, LNCS 5472 pp. 375–387,
-    <https://doi.org/10.1007/978-3-642-01247-1_38>. Read sections 2 and 3.1–3.3 and the start of 3.4 (text
-    only, figures not seen); the rest by keyword search. Added 2026-12-09, so it sits at the end of the
+    <https://doi.org/10.1007/978-3-642-01247-1_38>. Read sections 2 and 3.1–3.3 and the start of 3.4, with
+    Figs. 2, 4, 5 and 6; the rest by keyword search. Added 2026-12-09, so it sits at the end of the
     list, but it belongs to the Utrecht line: it is reference [15] of the 2010 paper, whose section 3.1
     says "we borrow the notation and rules of Enterprise Function Diagrams" from it. The longer report
     version, UU-CS-2006-003, <https://ics-archive.science.uu.nl/research/techreps/repo/CS-2006/2006-003.pdf>,
@@ -222,6 +268,16 @@ or metadata.
       performed within an enterprise and supporting its mission", and the method portrays "the flow (of
       information or products & services)" between functions. Sect. 3.2 (p. 381): in the function diagram
       "Arrows indicate the flow of information (digital or on paper)".
+    - Sect. 3.3 (p. 382), the Scenario Overlay: "A scenario is drawn as an extra diagram level on top of an
+      EFD with a proper explanation", and "Dark broad lines are drawn that touch EFD functions in the
+      execution of the process that is triggered." Scenarios are optional and only for essential flows.
+      Sect. 2.2 (p. 379): "Scenarios indicate a sequence of flows."
+    - Fig. 6 shows such an overlay: broad lines with arrowheads laid over the Finance function diagram,
+      running through the boxes and branching, without step numbers.
+    - In the meta-model (Fig. 2) a scenario step belongs to one flow, and steps are linked by a
+      many-to-many "next". Branches can therefore be recorded, but the paper speaks of a sequence and
+      not of a partial order. Numbered flows, and equal numbers for an open order, come from van der
+      Werf & Kaats 2015 (source 4).
     - Sect. 2.1 (p. 378): computers, networks and applications are not in the function diagram. They go
       in a System Infrastructure Diagram and an Application Overlay.
     - The words tactical, operational and supportive do not occur in the text, so the 2010 paper's
@@ -277,10 +333,10 @@ Ranked by value to readers (operators, developers) against effort. Each change c
        example a connection status that another function acts on.
      - The first two points are the paper's practice plus Arcadia. Applying Arcadia's component-level
        advice to a FAD, and treating messaging like the paper's wireless module, is a judgement.
-4. **Mark triggers apart from information flows** (Arcadia 4.7 "activating" exchanges; ArchiMate's
-   flow vs triggering, secondary; IDEF0 3.3.2.1). A tick from a scheduler carries no data. Draw it as an
-   activating flow in its own line style, or move it into the scenario text. A flow that carries
-   configuration stays a flow.
+4. **Mark triggers apart from information flows** (Arcadia 4.7 "activating" exchanges; ArchiMate 5.3.1
+   and 5.3.2, flow and triggering as two relationships, read in an archive copy; IDEF0 3.3.2.1). A tick
+   from a scheduler carries no data. Draw it as an activating flow in its own line style, or move it
+   into the scenario text. A flow that carries configuration stays a flow.
 5. **Add a control-structure view next to level 0** (STPA ch. 2; ISA-95 levels as labels). For a
    controller that commands equipment through another control system, top to bottom: the operators and
    their interfaces, the product, the lower control system, the plant. Commands go down, feedback
@@ -341,11 +397,21 @@ Already supported by the sources:
   Seele/Syed/Brinkkemper WICSA 2014; Daun et al. 2014 (captcha); ISA-95/IEC 62264; ISO/IEC/IEEE
   42010:2022; IEEE 1320.1. I quote none of these. ArchiMate 3.2 (Open Group login) is quoted only from
   the Internet Archive copies named under source 17.
-- **For recommendation 3 (2026-12-09):** the figures of the later Utrecht papers, of Koning et al. 2008
-  and of the Seele thesis were not viewed, only their text was searched. The copy of the 2010 paper read
-  for its figures was not compared with the Springer version. Brinkkemper's course slides were not
-  reachable, and reference [5] of the 2010 paper (the source of its Fig. 1) was not looked up. ArchiMate
-  chapter 13 on views was not read.
+- **For recommendation 3 (2026-12-09):** the copy of the 2010 paper read for its figures was not
+  compared with the Springer version. Brinkkemper's course slides were not reachable, and reference [5]
+  of the 2010 paper (the source of its Fig. 1) was not looked up. ArchiMate chapter 13 on views was not
+  read.
+- **Figures (2026-12-09):** seen are the figures named under sources 3, 4, 6, 7, 8, 9 and 19. Not seen:
+  the other figures of the Seele thesis, Figs. 1 to 3 of Spijkman et al. 2019, the Kaats thesis, and
+  the notation figures of ArchiMate. Whether Spijkman et al. 2019 meant its layout to follow the bands
+  cannot be told from the paper.
+- **Recommendation 4, "carries no data":** neither source says that a trigger carries no information.
+  Arcadia 4.7 lets an exchange be "activating" through an exchange item that is an event, and rejects a
+  pure sequence link "without any data exchange". ArchiMate 5.3 has triggering as a relationship next to
+  flow. That a tick carries no data is this note's reading, not a quotation.
+- **Scenario overlay between 2008 and 2015:** Lucassen et al. 2014 (below), which van der Werf & Kaats
+  cite for the use of the FAM in practice, was not read. It may be where the overlay was first drawn on
+  a FAM. Why the 2010 paper left the 2008 overlay out is not stated anywhere I read.
 - **Not read at all:** Lucassen, van der Werf, Brinkkemper, *Alignment of software product management and
   software architecture with discussion models*, IWSPM 2014,
   <https://doi.org/10.1109/IWSPM.2014.6891064>. van der Werf & Kaats cite it as evidence that the FAM is
