@@ -57,7 +57,7 @@ muted text, `anchor` `start` (default), `middle` or `end`.
 
 `flows` is a list: `{id, from, to, label, full?, kind?, flags?, pts, lab?}`. `pts` runs from `from` to `to`; the arrowhead is at the end.
 `label` is drawn on the figure, `full` (default `label`) in the tooltip and the details panel. Kinds: `""` information flow (solid),
-`trig` trigger (dotted, carries no information), `plan` planned
+`trig` trigger (dotted: an event that starts something), `plan` planned
 (grey dashed, italic label). Flags `sim` (dotted) and `build` (dashed) as for boxes.
 
 Point shorthands in `pts` (build.py turns them into `[x, y]`; the page only sees absolute points):

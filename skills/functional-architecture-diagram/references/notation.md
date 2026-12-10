@@ -44,8 +44,11 @@ leaves open. "Summary" marks a source read only as an abstract or summary.
   Keep a capital only for a proper name, an acronym, or where the glossary's
   capital tells a term from the ordinary word. Most flows come as a request
   with its feedback. [BP10 §4.1b, §4.2]
-- A **trigger** starts something and carries no information: dotted, kind
-  `trig`. [Arcadia §4.7]
+- A **trigger** is an event that starts something (a tick, a probe, a task
+  that stopped): dotted, kind `trig`. It is drawn where one function sets
+  another going, not to say that one thing happens before another; order
+  belongs in a scenario. [Arcadia §4.7: an activating exchange carries an
+  event, a pure sequence link stays out of the data flow; ArchiMate §5.3.1]
 - A **supportive** function has no arrows for what it carries or serves. The
   information is drawn between the external product and the function that
   uses it, never through the carrier, and the supportive function's details
@@ -108,6 +111,9 @@ leaves open. "Summary" marks a source read only as an abstract or summary.
   <https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub183.pdf>
 - **Arcadia**: Voirin, *Arcadia Q&A*, Thales 2023.
   <https://mbse-capella.org/resources/arcadia-reference/Arcadia%20Q&A.pdf>
+- **ArchiMate**: *ArchiMate 3.2 Specification*, The Open Group 2022, ch. 5
+  (read through an archive copy).
+  <https://web.archive.org/web/20240219181252/https://pubs.opengroup.org/architecture/archimate32-doc/ch-Relationships-and-Relationship-Connectors.html>
 - **STPA**: Leveson, Thomas, *STPA Handbook*, 2018.
   <https://psas.scripts.mit.edu/home/get_file.php?name=STPA_handbook.pdf>
 - **Moody**: Moody, Heymans, Matulevičius, *Visual syntax does matter*,
