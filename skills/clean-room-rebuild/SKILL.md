@@ -213,19 +213,30 @@ On a new branch, remove the feature and everything that only served it,
 Then look at what is left for generality that existed only for the feature
 (a parameter always passed the same value, an enum with one variant, a hook
 nothing else uses) and remove it in the same pass. Edit a record such as an
-ADR only where it would now tell a reader something false. Tests and checks
-pass.
+ADR only where it would now tell a reader something false. A producer whose
+output only the feature read stays when the spec makes it the rebuild's
+input.
+
+The checks pass, apart from failures whose only cause is a consumer calling
+the removed code; a consumer in the same package as the feature fails to
+compile or to load its tests. Record each such failure with its cause, so
+the rebuild can be held to making exactly those pass again.
 
 Areas out of scope keep the old surface: a consumer that now breaks, a
 producer that still writes the old input, a generated file. List them; they
-are old references the clean-room agent must not read.
+are old references the clean-room agent must not read. Consumers the
+rebuild has to satisfy are the exception: the agent reads their calls, and
+the clean room then covers the feature's internals, not its interface.
+
+Name the removal branch and commit after the feature, not after its design:
+the clean-room agent may see both.
 
 Measure the feature as the removal's diff in non-test lines, test fixtures
 counted as test. This is the figure the comparison uses.
 
-Done when a search for the feature's names, extensions and types finds
-nothing inside the scope, the checks pass, and the out-of-scope places are
-listed.
+Done when a search for the feature's own names (files, scripts, types,
+extensions) finds nothing inside the scope, every failing check is traced
+to a consumer's call, and the out-of-scope places are listed.
 
 ### 7. Rebuild in the clean room
 
@@ -249,14 +260,20 @@ against the rebuild, not only the one with a consumer. Look hardest at
 fields after that example, and the second instance then clashes with the
 first.
 
+Whatever you decline or leave, check it against the old code: something the
+old feature did that the rebuild does not (a check at compile time, a case
+it caught) is a **regression**. List every one; it goes into the verdict,
+with what fixing it would take.
+
 Done when every gap is answered in the spec or the code, every sample is
-served, and every review comment is a fixup on the rebuild branch.
+served, every review comment is a fixup on the rebuild branch, and the
+regressions are listed.
 
 ### 9. Compare
 
 Follow [`references/compare.md`](references/compare.md): size, tests, the
-surface diff, the samples served, what each side does with bad input, and
-the defects found in the old code. Judge whether the rebuild is better
+surface diff, the samples served, what each side does with bad input, the
+benefit the feature was built for, and the defects found in the old code. Judge whether the rebuild is better
 (smaller, better structured, or simpler to use) and serves at least the
 samples the old code did. Size alone does not decide: a bigger rebuild can
 win on structure. When it is no better, look at the surface diff: the spec
@@ -265,8 +282,9 @@ into the intent. Either way say so, and propose going back to step 2 or 3
 with what the comparison showed.
 
 Give the user one message: the table, your verdict with what makes the
-rebuild better per row, where it is not better, how independent the clean
-room was, and what is still broken outside the scope.
+rebuild better per row, where it is not better (every regression from step
+8), which checks could not be run, how independent the clean room was, and
+what is still broken outside the scope.
 
 Done when the user has the comparison and the verdict.
 

@@ -22,8 +22,12 @@ a limit on how independent the rebuild is.
 - `<old refs>`: every branch, commit and path that holds the old code or
   the old surface: the commits before the removal, other worktrees,
   packaged copies, and the out-of-scope places the removal listed (a
-  consumer that still calls the old surface, a producer or generated file
-  that still holds the old input).
+  producer or generated file that still holds the old input, a consumer
+  the rebuild need not satisfy). Name them as places to leave unread,
+  without saying what they held.
+- `<consumers to satisfy>`: the consumers whose calls the rebuild must make
+  work again, and the failing checks the removal recorded for them. The
+  agent reads these; the clean room then covers the internals only.
 - `<checks>`: the command that must pass, and how to run one test.
 - `<in scope>`: the packages and paths the spec's scope puts in, with how
   each lands (same branch or not).
@@ -34,7 +38,8 @@ a limit on how independent the rebuild is.
 > Build the feature the spec below describes, in the repository at
 > `<worktree>` on a new branch from `<branch>`. Change only `<in scope>`.
 > Leave `<out of scope>` untouched, and report what each of those would
-> need. The spec is the only description of the feature you get.
+> need. `<consumers to satisfy>` must compile and pass again as they are.
+> The spec is the only description of the feature you get.
 >
 > Work in a clean room: read the code on your branch and the spec, and leave
 > `<old refs>` and the repository's history unread. When the spec does not

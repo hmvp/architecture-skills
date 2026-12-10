@@ -80,7 +80,11 @@ questions relayed to the person who knew the features.
   present requirement. Measuring the optimisation showed the build step did
   not deliver it: the work it saved took milliseconds, and the generated
   file was larger than the code it replaced. The samples here were ways of
-  using the lookup, not instances of a config.
+  using the lookup, not instances of a config. The rebuild dropped the
+  build step, was a quarter smaller in code, shipped less to the browser
+  and fixed a wrong lookup, and it lost one thing: a class of typos was no
+  longer caught at compile time. The agent had left that as out of scope,
+  and named it in its verdict.
 
 What these runs changed:
 
@@ -95,6 +99,17 @@ What these runs changed:
 - **The size estimated in step 1 was low**; the removal's diff was right.
 - **Landing left the steps.** The person ended a run at the verdict:
   what follows is their review and a pull request, which needs no step.
+- **A regression must reach the verdict.** With the agent deciding review
+  items itself, something it declines can make the rebuild worse than the
+  old code in one respect.
+- **The comparison needs the benefit the feature was built for**, and for
+  a UI or a library a probe that dumps what the feature gives on both
+  sides: that dump was the most useful check of the third run.
+- **Removal inside one package cannot leave the checks green**: consumers
+  there fail to compile. And consumers that stay on the branch show the
+  clean room the old interface.
+- **Not every check can run everywhere.** No browser was at hand for a
+  visual comparison; the verdict has to say so.
 
 ## Testing a change
 
@@ -160,9 +175,11 @@ There is no script to run yet. A change to the skill is tested by a run:
 
 ## Open work
 
-1. **The decision rule is untested.** "Who decides what" was written from
-   the runs' logs; no run has followed it from the start. The risk to
-   watch: an agent deciding something the user would have wanted to see.
+1. **The decision rule is half tested.** "Who decides what" was written
+   from the runs' logs. One run followed it from the spec on and did not
+   stop again before the verdict; none has followed it from the start. The
+   risk to watch: an agent deciding something the user would have wanted
+   to see.
 2. **The clean room is hard to keep clean.** In every run the fresh agent's
    starting context showed something of the old or an earlier design. The
    brief asks to check and report it; a real fix needs a session started

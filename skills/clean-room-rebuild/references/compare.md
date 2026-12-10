@@ -13,6 +13,7 @@ and in total:
 | Surface items (fields, types, extensions, rules) | | |
 | Error cases, and what each does (fails, skips, silent) | | |
 | Samples served (of those in the spec) | | |
+| The benefit the feature was built for, measured (speed, size, safety) | | |
 | Consumers' change (lines, or "out of scope: described in the spec") | | |
 | Files outside the feature's own modules that the change touches | | |
 | Special cases it adds to shared code | | |
@@ -28,7 +29,14 @@ and in total:
 - Diff the **surface** directly where the system can print it (a schema, an
   OpenAPI document, `--help`); a printed surface that is byte-identical
   proves the spec reproduced the old feature, and therefore that the spec
-  did not simplify it.
+  did not simplify it. A UI feature or a library prints nothing by itself:
+  write a probe that dumps what the feature gives for every input it knows
+  (every key and what it resolves to, every value it renders) on both
+  sides, and diff the two dumps. Every difference is then either a choice
+  the spec made or a defect on one side.
+- A check that cannot be run where you work (no browser, no database with
+  real data) is named in the verdict, with what stood in for it and what
+  the real check needs.
 
 ## Judge
 
@@ -48,7 +56,12 @@ When it does not win, look at the surface diff, not at the code:
   and check the samples with the user.
 
 Say in the verdict how independent the clean room was: what the agent's
-starting context showed of the old or an earlier design.
+starting context showed of the old or an earlier design, and whether it had
+to read consumers that still call the old interface.
+
+List every regression from the review: what the old feature did that the
+rebuild does not, and what fixing it would take. A rebuild can win with
+regressions; it cannot win with ones the verdict leaves out.
 
 ## Defects found on the way
 
