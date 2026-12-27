@@ -102,7 +102,8 @@ stopped the run when the agent asked which difference was to blame. The
 cause was never established.
 
 The revision was committed only on a branch of that repository. This
-skill was taken from its main branch, the first session's version.
+skill was first taken from its main branch, the first session's version,
+and the revision was ported afterwards.
 
 ## Testing a change
 
@@ -115,8 +116,8 @@ There is no script to run. A change is tested by a run:
    instruction, and keep a log of where the skill was unclear, missing
    something or led it wrong.
 3. Look at whether the inventory found every comment, whether each class
-   is backed by something the agent read or ran, and whether the questions
-   stood alone, one comment each.
+   is backed by something the agent read or ran, whether the plan's groups
+   take one change each, and whether the questions stood alone.
 4. Look hard at the first question call: both failed runs failed there.
    Check that the previews render as diffs, with colour, the removed line
    and real line numbers, and that the order starts with the easy cases.
@@ -125,19 +126,29 @@ There is no script to run. A change is tested by a run:
 
 ## Decisions so far
 
-- **One comment per question.** The user's first correction. A follow-up
-  change found later, such as a rename, gets its own question.
+- **A plan comes before the questions**: the comments by class, which are
+  asked per comment, grouped or kept without a question, and the order.
+  The user asked for it after the first Rust run.
+- **Per comment by default for crutches and stale comments.** "Don't
+  group comments" was the user's first correction, and the rejected call
+  of the second Rust run grouped comments that each needed their own
+  change. A follow-up change found later, such as a rename, gets its own
+  question.
 - **Restatements first**, crutches and stale comments next, the keeps
-  last. The user set this order. The easy questions come first, and the
-  one run that opened with the hard cases was rejected.
-- **Previews are real diffs** with about six lines of context, described
-  instead when a change spans more than ten lines or several places.
-  Hand-written hunks came out wrong.
+  last, as the plan's default. The user set this order. The easy questions
+  come first, and the one run that opened with the hard cases was rejected.
+- **Previews are real diffs** with about six lines of context, made with
+  one `diff` per file against a scratch copy, and fenced as `diff`. They are
+  described instead when a change spans more than ten lines or several
+  places. Hand-written hunks came out wrong, unfenced hunks lost their
+  colour and removed lines, and the user wanted the files untouched until
+  the answers are in.
 - **The second option names the proposed change** (Remove, Reword, Rename
   `x`, Rename test). The first session offered do and don't with such
   variants. The user cut that to Keep, Remove and Chat when editing the
   draft, which did not fit a crutch whose change is code. "Focus on this
-  comment" was never chosen, and is gone.
+  comment" was never chosen, and is gone. The revision's options (Keep,
+  Remove or Reword, Chat) were not ported for the same reason.
 - **A crutch is coded away**, not reworded: a better name or the code
   change makes the comment unnecessary.
 - **Chat digs further** before it answers, and checks the comment's claim
@@ -157,21 +168,18 @@ There is no script to run. A change is tested by a run:
 1. **No run has passed.** Since the skill left its first repository there
    has been no run at all. Before that, both runs on a second service were
    stopped at their first questions, and the second one's cause is unknown.
-2. **The revision is not here.** The summary-and-plan step, the
-   scratch-copy diffs and the Rust inventory pattern exist only on a
-   branch of the first repository. Its one run failed on how the
-   questions were asked, which says little about the plan itself.
-3. **Per comment against grouped.** The first session's user said not to
-   group. The same user later asked for a plan that groups some classes
-   and handles others without a question. Asking about every keep is long:
-   the first session stopped part way through, and the Rust service had
-   about 150 keeps among 190 comments. The skill does not yet say when a
-   group or a blanket keep is right.
-4. **Cheap, correct previews.** The scratch-copy `diff` recipe was proposed
-   to fit "not too expensive" and has not run.
-5. **The inventory search is given for Python only.** For Rust, `//` line
-   comments are in scope and `///` and `//!` doc comments are not; other
-   languages need the same decision.
+2. **The plan is barely tested.** Its one run got as far as agreeing the
+   plan and failed on the first questions, which says little about the
+   plan itself.
+3. **When to group.** The plan may group comments or keep them without a
+   question, and the skill gives only examples of when. Asking about every
+   keep is long: the first session stopped part way through, and the Rust
+   service had about 150 keeps among 190 comments. Grouping comments that
+   each need their own change was part of the rejected call.
+4. **Cheap, correct previews.** The scratch-copy `diff` recipe was written
+   to be "not too expensive" and has not run.
+5. **The inventory search is given for Python and Rust.** Other languages
+   need the same decision about doc comments that Rust got.
 6. **When a crutch's fix grows.** A change that reaches generated
    artifacts or other services went in a commit of its own in the first
    session. The skill does not say so yet.

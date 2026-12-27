@@ -8,7 +8,7 @@ judging what to change.
 |---|---|
 | [functional-architecture-diagram](skills/functional-architecture-diagram/SKILL.md) | Draws a service as Functional Architecture Diagrams (functions, information flows, scenarios), records where the code and the functions differ, and tells a reader how to get refactoring candidates from a finished diagram. |
 | [clean-room-rebuild](skills/clean-room-rebuild/SKILL.md) | Rebuilds an overgrown feature from a spec of its intent, proven on samples: removes it, has a fresh agent build it again without seeing the old code, compares the two and lands the better design. |
-| [comment-review](skills/comment-review/SKILL.md) | Reviews every comment in a service one at a time with the user, and removes, rewords or codes away the ones that restate the code, prop up a workaround or have gone stale. |
+| [comment-review](skills/comment-review/SKILL.md) | Reviews every comment in a service with the user, following a plan agreed first, and removes, rewords or codes away the ones that restate the code, prop up a workaround or have gone stale. |
 
 ## Using a skill
 

@@ -1,13 +1,14 @@
 ---
 name: comment-review
-description: Review every comment in a service, one at a time, and remove, reword or code away the ones that restate the code, prop up a workaround or have gone stale.
+description: Review every comment in a service with the user and remove, reword or code away the ones that restate the code, prop up a workaround or have gone stale.
 disable-model-invocation: true
 ---
 
 # Comment review
 
 Go through every comment in a scope (usually one service), decide per comment
-whether it earns its place, and change it with the user one comment at a time.
+whether it earns its place, and change it with the user, asking per comment
+or per group as agreed in a plan.
 A comment earns its place by saying **why**: what the code cannot say. The
 interesting finds are rarely the restatements; they are the **crutches**, where
 the comment explains around code that should change, and the **stale** ones,
@@ -25,6 +26,11 @@ leaves out tool pragmas (lint, type checker and formatter directives). For
 Python, with the source in `src` and the tests in `tests`:
 
     rg -n -A2 --pcre2 '(^|\s)#(?![!:])(?! (type|pyrefly|noqa|fmt|ruff))' --type py src tests
+
+For Rust, list the `//` line comments; doc comments (`///`, `//!`) are
+docstrings and stay out of scope:
+
+    rg -n -A2 --pcre2 '(^|\s)//(?![/!])' --type rust src
 
 Adapt the comment marker, the pragma list and the paths to the language and
 the service. Cover the source, tests and scripts. Done when every comment line
@@ -62,18 +68,37 @@ comment when all three have an answer backed by something you read or ran.
 
 Done when every comment has one class.
 
-### 4. Ask, one comment per question
+### 4. Summarize and agree the plan
 
-Use the question tool. Order: restatements first, then crutches, stale
-comments, and the keeps last.
+Before the first question, give the user a summary: per file, the comments in
+each class with their line numbers, and a proposed handling per class:
 
-- **One comment per question**, even when several look alike; at most four
+- **Per comment**: one question each; the default for crutches and stale
+  comments, since each brings its own code change.
+- **Grouped**: one question for a set that takes the same change, such as the
+  restatements in one file.
+- **Blanket**: handled without a question, such as the keeps the Calibration
+  below lists.
+
+Propose the order of the questions too: restatements first, then crutches,
+stale comments, and the keeps last, unless the service calls for another.
+Done when the user has agreed to the plan or changed it.
+
+### 5. Ask
+
+Use the question tool, in the order the plan sets.
+
+- **One question per comment or group**, as the plan sets; at most four
   questions per call.
 - **The question stands alone**: the comment's text, its file and line, and in
   one sentence why you classify it so.
-- **The preview is a unified diff** with the repo-relative path, real line
-  numbers and about six lines of context on each side. Describe instead of
-  diffing when a change spans more than ten lines or several places.
+- **The preview is a real diff of an untouched file**: copy the file to a
+  scratch directory, apply the file's proposals to the copy, and run once
+  `diff -U6 --label a/<path> --label b/<path> <file> <copy>` with the
+  repo-relative path. Paste each change's hunk unchanged inside a
+  ```` ```diff ```` fence: the preview box renders markdown, and the fence keeps
+  the `-` lines and the colour. Two changes in one hunk share it. Describe
+  instead of diffing when a change spans more than ten lines or several places.
 - **Options**: Keep; your proposed change, labelled by what it does (Remove,
   Reword, Rename `x`); Chat. For a why you keep as it is, the second option
   is Remove.
@@ -83,18 +108,19 @@ look at what the comment's neighbours depend on. Come back with what you found
 and two or three options with a recommendation. A Chat answer turned up the
 best changes in the session this skill came from.
 
-Done when every comment in the inventory has an answer.
+Done when every comment in the inventory has an answer or is handled as the
+plan sets.
 
-### 5. Apply and recheck
+### 6. Apply and recheck
 
-Apply each accepted change with an edit right after the answer. After a batch,
-reread the deletions: a deleted comment can leave a misleading name behind
+Once a file's questions are answered, undo the kept changes in the copy and
+copy it over the file. After a batch, reread the deletions: a deleted comment can leave a misleading name behind
 (a parameter named after inputs that now also gets outputs), and
 the honest fix is then the rename.
 
 Done when every accepted change is applied and every deletion reread.
 
-### 6. Verify
+### 7. Verify
 
 Done when all of these hold:
 
