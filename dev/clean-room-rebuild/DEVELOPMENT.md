@@ -28,7 +28,7 @@ The work went through four specs before one gave a better feature:
 2. **A move of the old code towards that rebuild in small commits**, to find
    out which parts of it were worth keeping. One commit was undone two
    commits later by another: churn. The notes on small commits in
-   `compare.md` come from this.
+   `landing.md` come from this.
 3. **A spec of what the one consumer used.** The page sorted the entries
    itself, its data already carried the metadata the feature added, and the
    field descriptions were static. This spec cut almost everything, down to
@@ -170,8 +170,9 @@ There is no script to run yet. A change to the skill is tested by a run:
   reviewer can check.
 - **The comparison can send the work back**, to the samples when the
   rebuild is no better, to the intent when it serves fewer samples.
-- **The skill ends at the verdict.** `compare.md` keeps notes for the pull
-  request that usually follows.
+- **The skill ends at the verdict.** `landing.md` keeps notes for the pull
+  request that usually follows, in a file of its own so that a run reads
+  it only after the verdict.
 
 ## Open work
 

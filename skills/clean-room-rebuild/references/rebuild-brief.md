@@ -66,8 +66,8 @@ a limit on how independent the rebuild is.
 
 ## After the report
 
-- You decide the gaps and deviations; one that changes what a consumer or
-  producer sees goes to the user first. What is accepted is built as a
+- You decide the gaps and deviations; a visible one goes to the user
+  first. What is accepted is built as a
   **separate fixup** on the first commit, so each one can be judged against
   the spec version.
 - Review comments go to the same agent, by message, as further fixups.

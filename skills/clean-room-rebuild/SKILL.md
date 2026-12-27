@@ -1,13 +1,12 @@
 ---
 name: clean-room-rebuild
 description: >-
-  Rebuild a neglected or badly coded feature in a clean room: recover the
-  idea behind it, spec that idea against concrete samples, remove the
-  feature, have a fresh agent build it again from the spec without seeing
-  the old code, then compare the two and say which is better. Use when a
-  feature is suspected to be more complicated than it needs to be, when
-  asked for a clean-room rebuild or reimplementation of a feature, or to
-  judge whether a rewrite of one would pay off.
+  Clean-room rebuild of an overgrown feature: spec its intent against
+  samples, remove it, have a fresh agent rebuild it without seeing the old
+  code, and judge which is better. Use when a feature seems more
+  complicated than it needs to be, when asked for a clean-room rebuild or
+  reimplementation of a feature, or to judge whether rewriting one would
+  pay off.
 ---
 
 # Clean-room rebuild
@@ -51,8 +50,10 @@ probes go in a directory the repository keeps out of git (`target/`,
 The user is asked **three times**: the opening question (step 2), the spec
 (step 5) and the verdict (step 9). Everything else you decide, and list.
 
-- **Put to the user** only: what changes what a consumer or producer sees
-  (names, fields, input keys, URLs, behaviour), the scope, and a cut that
+A **visible** change is one that changes what a consumer or producer sees:
+names, fields, input keys, URLs, behaviour.
+
+- **Put to the user** only: visible changes, the scope, and a cut that
   leads to significant changes in several places. Each as whole options
   with your pick first.
 - **Decide yourself** everything else, and list it under "Decided; say if
@@ -61,12 +62,10 @@ The user is asked **three times**: the opening question (step 2), the spec
 - **"I don't know" or "no strong opinion"** lets your pick stand. Record it
   as an assumption in the spec and go on.
 - **Ask in between** only when what you found contradicts what the user
-  said, or when a review turns up a choice of the first kind. Then ask that
-  one thing.
-- A question or a remark from the user is not a go.
-
-Keep a running list of **defects** you find in the old code, from step 1
-on, each with how to reproduce it; it goes into the comparison.
+  said, or when a review turns up a visible change. Then ask that one
+  thing.
+- **Go on at a "go".** A question or a remark from the user gets an answer,
+  and you wait for the go.
 
 ## Steps
 
@@ -87,6 +86,10 @@ the `file:line` that implements it. Mark code that can never run.
 Estimate the size from the feature's own files: non-test lines and test
 lines, generated files apart. The exact figure comes from the removal in
 step 6.
+
+Start a running list of **defects** in the old code, each with how to
+reproduce it, and add to it in every later step; it goes into the
+comparison.
 
 Done when the boundary is written down, and every public field and every
 error path inside it belongs to an item.
@@ -199,12 +202,16 @@ the intent and the samples, then describes the feature as if it were new,
 with every error case decided and the **scope**: which packages the rebuild
 changes and which it leaves alone. Put it in the git-ignored directory.
 
+Before you send it, read the spec against the smells in `intent-spec.md`
+and fix each one that applies.
+
 Give the user one message: the intent sentence, the samples with what you
 decided for each, the design in a few lines, the choices that are theirs
 (see "Who decides what"; scope is always one), and the list of what you
 decided.
 
-Done when the user has answered the choices put to them and said go.
+Done when no smell applies, and the user has answered the choices put to
+them and said go.
 
 ### 6. Remove the feature
 
@@ -252,8 +259,7 @@ and "how I worked" is in hand.
 ### 8. Review the rebuild
 
 Review it as you would a colleague's branch. Decide the gaps and deviations
-yourself, by the spec's intent; only one that changes what a consumer or
-producer sees goes to the user. Send the outcome back to the same agent
+yourself, by the spec's intent; only a visible one goes to the user. Send the outcome back to the same agent
 (not a new one), as fixups: it keeps its context. Check every sample
 against the rebuild, not only the one with a consumer. Look hardest at
 **names**: a design built around one example tends to name its types and
@@ -271,39 +277,34 @@ regressions are listed.
 
 ### 9. Compare
 
-Follow [`references/compare.md`](references/compare.md): size, tests, the
-surface diff, the samples served, what each side does with bad input, the
-benefit the feature was built for, and the defects found in the old code. Judge whether the rebuild is better
-(smaller, better structured, or simpler to use) and serves at least the
-samples the old code did. Size alone does not decide: a bigger rebuild can
-win on structure. When it is no better, look at the surface diff: the spec
-still carried the old surface. When it serves fewer samples, the spec cut
-into the intent. Either way say so, and propose going back to step 2 or 3
-with what the comparison showed.
+Follow [`references/compare.md`](references/compare.md): what to measure,
+how to judge, and where to send the work back when the rebuild does not
+win.
 
-Give the user one message: the table, your verdict with what makes the
-rebuild better per row, where it is not better (every regression from step
-8), which checks could not be run, how independent the clean room was, and
-what is still broken outside the scope.
+Then give the user one message, the final report:
 
-Done when the user has the comparison and the verdict.
+- the comparison table and your verdict, with what makes the rebuild
+  better per row and where it is not better (every regression from step
+  8);
+- which checks could not be run, how independent the clean room was, and
+  what is still broken outside the scope;
+- the intent sentence, the past reasons left out of it, and the samples;
+- the surface items cut, each with what made it unnecessary for every
+  sample; the items kept for the intent that no consumer uses yet;
+- the defects found in the old code, and whether the rebuild still has the
+  code they lived in;
+- the spec gaps the clean room found: they show what the spec format
+  missed;
+- what you decided without asking, and the assumptions that stand in for
+  an answer the user did not have.
+
+Done when the user has the final report.
 
 ## After the verdict
 
 The skill ends with the verdict. What usually follows is the user's own
 review of the rebuild branch, and then a pull request: the removal and the
 rebuild as one change, with the out-of-scope places as follow-ups. Offer
-it; do not start it. `references/compare.md` has notes for that pull
+it, and leave starting it to the user.
+[`references/landing.md`](references/landing.md) has notes for that pull
 request, and for moving the old code over in small commits instead.
-
-## Final report
-
-- The intent sentence, the past reasons left out of it, and the samples.
-- The surface items cut, each with what made it unnecessary for every
-  sample; the items kept for the intent that no consumer uses yet.
-- The comparison and the verdict.
-- The defects found in the old code, and whether the rebuild still has the
-  code they lived in.
-- The spec gaps the clean room found: they show what the spec format missed.
-- What you decided without asking, and the assumptions that stand in for
-  an answer the user did not have.

@@ -47,13 +47,14 @@ place per concern, or a surface the consumers find simpler. It may be
 bigger: more lines with a clearer structure can win. Name what makes it
 better, per row of the table; "cleaner" is not a reason.
 
-When it does not win, look at the surface diff, not at the code:
+When it does not win, look at the surface diff, not at the code, and say in
+the verdict where to go back:
 
-- **No better**: the spec still asked for the old surface. Go back to step 3
-  of the skill with the items that survived, and ask of each one which
-  sample needs it.
-- **Fewer samples served**: the spec cut into the intent. Go back to step 2
-  and check the samples with the user.
+- **No better**: the spec still asked for the old surface. Propose going
+  back to step 3 of the skill with the items that survived, to ask of each
+  one which sample needs it.
+- **Fewer samples served**: the spec cut into the intent. Propose going
+  back to step 2, to check the samples with the user.
 
 Say in the verdict how independent the clean room was: what the agent's
 starting context showed of the old or an earlier design, and whether it had
@@ -70,33 +71,3 @@ never checked, cases the spec forced to be decided. List each with a
 reproduction, from the running list kept since step 1. Fix one in the old
 code only when the rebuild keeps the code it lives in; otherwise the fix is
 reviewed once and deleted soon after.
-
-## After the verdict
-
-Not part of the skill's steps; notes for what usually follows.
-
-**A pull request that replaces the feature.** The removal and the rebuild
-with its fixups, squashed or as two commits, in one change. Best when the
-rebuild is clearly better and the old surface goes entirely. The
-out-of-scope places follow in their own change; say which of them are
-broken in between.
-
-**Moving the old code over in small commits**, when the feature is large or
-widely used and a reviewer must follow each step:
-
-1. **Order**: defect fixes and behaviour changes the new design keeps first,
-   one per commit; then the structure change; then the surface change,
-   with the consumers' change as the spec's scope decided.
-2. **Behaviour apart from structure.** A structure commit changes no output;
-   prove it with the printed surface and the tests. A behaviour commit says
-   in its message what a consumer sees differently.
-3. **No churn.** Before writing the series, check each commit against the
-   end state: a commit whose code a later commit removes or rewrites (a
-   typing rule the surface change drops, a helper the structure change
-   replaces) is left out, and the part of it that survives moves to the
-   commit that keeps it.
-4. **Limit to real improvements.** Match the rebuild where it is better;
-   leave the old code where the rebuild is only different.
-5. **The last commit lands on the rebuild.** The tree after the series is
-   the rebuild's tree, apart from the changes the user decided to keep from
-   the old code; diff the two to prove it.

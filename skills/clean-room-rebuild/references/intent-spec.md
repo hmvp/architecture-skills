@@ -67,8 +67,9 @@ is gone for every sample, not only for the one that did not need it.
 6. **What goes**: the old surface items the spec leaves out, each with what
    makes it unnecessary for every sample. This section is for the user and
    is removed from the copy the clean-room agent gets.
-7. **Choices for the user**: only what changes what a consumer or producer
-   sees, the scope, and a cut with significant changes in several places.
+7. **Choices for the user**: only visible changes (as the skill's "Who
+   decides what" defines them), the scope, and a cut with significant
+   changes in several places.
    Per choice, the options as wholes (what we do, what we get, the
    downside), your pick first, and which fact or sample the choice depends
    on. Scope is always one, with how a consumer's change lands:
