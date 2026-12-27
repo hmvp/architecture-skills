@@ -1,8 +1,9 @@
 # model.json
 
-One JSON file describes the whole page. `scripts/build.py model.json [-o out.html]` checks it and writes the page
-(default `index.html` next to the model); `scripts/check.py model.json` only checks; `scripts/cites.py model.json` prints each cited `file:line` with its code; `scripts/shoot.py page.html outdir [l1#tick ...]`
-takes screenshots (spec `page`: the whole page at 1800×7000, for the details panel and tables; in the default list). `references/example-model.json` is a complete model. All coordinates are SVG pixels, origin top left.
+One JSON file describes the whole page. Beyond the commands in the skill's step 9: `build.py` takes `-o out.html` (default
+`index.html` next to the model), `scripts/check.py model.json` checks without building, and `shoot.py page.html outdir [l1#tick ...]`
+takes only the views named (the default list includes `page`: the whole page at 1800×7000, for the details panel and tables).
+`references/example-model.json` is a complete model. All coordinates are SVG pixels, origin top left.
 Text is plain: no HTML or markdown anywhere.
 
 ## Top level
@@ -88,9 +89,9 @@ switches the hide toggle on.
 
 `code`: `{reading, functions: {<level-1 box id>: {status, unit, text}}, findings: [{ids, text, type?}]}`. Adds the toggle
 "Code vs diagram" (`#code`) to the View row under the scenarios, which holds what is a way of looking and not a scenario: a
-dot on each listed box (`own` green: own code unit, `shared` amber: shares a unit, `spread` red: spread over several units,
-the one with measured harm behind it, `partial` violet: partly built), `unit` under the box, `text` in the details panel with what the
-status means for a change; the findings are its steps, `ids` lit. The id `code` is then reserved.
+dot on each listed box (`own` green, `shared` amber, `spread` red, `partial` violet; the skill's step 7 defines each),
+`unit` under the box, `text` in the details panel with what the status means for a change; the findings are its steps,
+`ids` lit. The id `code` is then reserved.
 - `reading`: always `skill functional-architecture-diagram, references/reading.md`. It tells whoever reads the model, a
   person or an agent without this skill loaded, where the records' implications are. It names the skill, not a path: the
   skill may be installed anywhere.
@@ -103,6 +104,26 @@ status means for a change; the findings are its steps, `ids` lit. The id `code` 
 
 `?fig=l0|control|l1|l2-<n>` shows only that figure (l1 with its scenario bar); `?fig=l1#tick` with a scenario. Click a box for the
 details panel (flows in and out; the code status in the code view). Previous/Next, arrow keys and "Whole path" step a scenario.
+
+## Layout
+
+Place all boxes first, then route.
+
+- Put an external product at the height of the function it talks to.
+- A flow is straight when its boxes line up; otherwise it runs through the gap
+  between two rows or two columns, one lane per flow.
+- Of two flows that turn in the same gap, the one that travels further takes
+  the outer lane; this keeps them from crossing.
+- A request and its feedback run parallel, at least 45px apart, labels on the
+  outer sides.
+- Two operational branches become two rows in the operational band; a function
+  that feeds both is one tall box spanning both rows.
+- A flow that has to cross half the figure means a box is in the wrong place:
+  move the box before you reroute.
+- More than three flows between two functions means the cut is wrong: merge
+  them or cut elsewhere.
+- Put a label on its flow's longest segment; in a gap under 60px, wrap it or
+  move it above or below.
 
 ## Coordinate conventions (from the example)
 
@@ -128,47 +149,18 @@ details panel (flows in and out; the code status in the code view). Previous/Nex
 
 ## Checks
 
-Errors (check.py exits 1; build.py still writes the page and exits 1):
-- a required field is missing, or a kind, flag, type, status, finding type or label side is not one of the listed values; a key
-  occurs twice
-- a flow `from`/`to`, scenario step, `details`, `code` entry, `of` or context box names an unknown id (steps and code: level 1 only)
-- a flow id occurs twice; an id is both a box and a flow; a scenario id occurs twice or is `code` while `code` exists
-- the same box id has different names in two figures (the level-2 scope counts as its `of` box)
-- a point shorthand cannot be resolved; a flow segment is not horizontal or vertical
-- a flow's first or last point is not on the edge (±1px) of its `from` or `to` box
-- a flow segment passes through the interior of a box in its figure
-- two boxes overlap; a box or scope lies outside the figure's W×H
-- on level 1, a strat/tact/oper/supp box has its centre outside every band of its kind
-- two flows run along the same line for more than 4px
-- a level-1 flow of kind `""` or `trig` appears in no scenario
-- a level-2 figure's coded boundary flows (label starting C, I or O + digit, with direction) differ from the coded flows of its
-  `of` box on level 1
+`check.py` names each problem and where it is. An `ERROR` makes it exit 1 (`build.py` still writes the page, and exits 1); a
+`WARN` counts against the summary; a `NOTE` only marks a spot to look at. What its messages leave out:
 
-Notes (`NOTE`, shown but not counted as warnings; look at the screenshot and move the label if it reads badly): a scenario badge
-on its own flow's label, where the flow is too short for both; a code-view unit text crossed by a flow in both of its spots;
-a level-1 strat, tact or oper function with no outgoing or no incoming flow (planned flows not counted,
-planned functions skipped): find who uses its result or what feeds it, in the code; no repository above the model holds the
-`meta.service` directory, so the citations were not checked.
-
-Warnings (text estimated at 6.2px per character of an 11.5px label, scaled by font size; mono 6.3px; 14px per line):
-- each pair of crossing flows, with the points; on level 1, more than 2 crossings in the default view (hidden elements left out)
-- a label's estimated box, placed as the page places it, overlaps a box or another label, or is crossed by another flow
-- level 1's default view has more than 65 elements (boxes + scope + bands + flows + non-empty labels + sub and mono lines) or more
-  than 12 function boxes; level 0 has more than 9 boxes
-- a box's name line (wrapped as the page wraps it), `sub` or `mono` is wider than the box
-- a flow label has an upper-case letter outside a leading C/I/O code and `meta.allowUpper`
-- a function box's name is not capitalised words; a function box has no `details` entry
-- a `meta.banned` word in a name, sub, label, full, scope, band label, note, details text or scenario text (not in files, mono or code)
-- no scenario of type `start`, none of type `error`, or fewer than 3 scenarios
-- `code` whose `reading` does not name the reading guide
-- a `file:line` in a details, code, scenario, open-end or table text that names no file in the repository (a path starting
-  with `/` is taken from the repository root; any other path is looked up among the service's own
-  files first, then shared packages and other services), or a line past the end of that file
-- a band label crossed by a flow or overlapping a box or label (set the band's `ly`)
-- a flow's first or last segment is shorter than 12px
-- the scope name (levels 1 and 2; 26px, right-aligned 16px in from the scope's lower-right corner) overlaps a box, note or label,
-  or is crossed by a flow
-- in the code view, a `unit` overlaps a box or label or is crossed by a flow both under its box (baseline +13) and above it (−6)
-- per scenario, whole path, after placement: a badge (circle r 10, a pill for several numbers) overlaps another badge, a label or
-  a box it does not sit on, or is closer than 14px to its flow's end (on the arrowhead); a `notes` pill overlaps a box, label or badge of that
-  scenario, or is crossed by a flow (hidden elements count only when the scenario shows them)
+- **Geometry is an error.** Every flow segment is horizontal or vertical; a flow starts and ends on the edge (±1px) of its
+  `from` and `to` boxes and passes through no box; boxes do not overlap; on level 1 each strat/tact/oper/supp box has its
+  centre inside a band of its kind; two flows never share a line for more than 4px.
+- **The budget** counts, in level 1's default view (hidden elements left out): boxes, the scope, bands, flows, non-empty labels,
+  and `sub` and `mono` lines. Crossings are counted in the same view.
+- **Text widths are estimates**: 6.2px per character of an 11.5px label, scaled by font size; mono 6.3px; 14px per line. A
+  warning about a label or a box name is a guess at the rendering: the screenshot decides.
+- **Citations** are checked in the repository above the model that holds `meta.service`; without one, a `NOTE` says they
+  were not checked. A path starting with `/` is taken from the repository root; any other path is looked up among the
+  service's own files first, then shared packages and other services.
+- **A level-1 function with no outgoing or no incoming flow** is a `NOTE` (planned flows and functions not counted): find in
+  the code who uses its result or what feeds it before calling it an open end (step 7 of the skill).

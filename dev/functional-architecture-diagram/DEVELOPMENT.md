@@ -52,8 +52,12 @@ repository, drawn by following the skill.
 
 - **A diagram shows functions, not code structure.** The first attempt
   followed the code's own parts and missed the point. The method is
-  Brinkkemper & Pachidi 2010; `references/notation.md` has every rule with
-  its source.
+  Brinkkemper & Pachidi 2010; `notation.md` here has every rule with its
+  source.
+- **The sources stay out of the skill.** `notation.md` was a reference file
+  of the skill, read before drawing; almost all its rules repeated
+  `SKILL.md`, so the few that did not were moved into the steps and the file
+  came here. Change a rule in `SKILL.md` and in `notation.md` together.
 - **Research outranks preference.** Where the literature and the author's
   taste differ, the literature wins, and the source is cited. The notes are
   in `research/`: `fad-related-work.md` (notations beyond the base paper),

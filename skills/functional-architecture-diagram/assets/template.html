@@ -237,7 +237,7 @@ const F1=FIGS.find(F=>F.l1),svg1=F1.svg;
 
 /* ---------- details ---------- */
 const det=document.getElementById('det');
-const stName={own:'own code unit',spread:'spread over several units',shared:'shares a unit',partial:'partly built'};
+const stName={own:'own code unit',spread:'one rule in two places, or no main unit',shared:'shares a unit',partial:'partly built'};
 const stMeans={own:'A change to this function is made in one place.',spread:'A change to this function has to be found and made in each unit; the places can drift apart.',shared:'The unit changes for several functions: a change for one can disturb the others, and this function cannot be tested alone.',partial:'Partly built: belongs on the roadmap.'};
 const fType={dependency:'Code dependency without a flow: ',interface:'Flow without an interface in the code: '};
 function show(id,F){

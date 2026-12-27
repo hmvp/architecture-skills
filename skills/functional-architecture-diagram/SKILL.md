@@ -1,12 +1,11 @@
 ---
 name: functional-architecture-diagram
 description: >-
-  Draw what a service does as Functional Architecture Diagrams (FAD): functions
-  as boxes, information as flows, steering on top and mechanisms at the bottom,
-  input left and output right, with scenarios overlaid to follow information
-  through the functions. Use when asked for a functional architecture diagram
-  or FAD of a service, to check where its code and its functions differ, or
-  to say from a finished diagram what to improve, split or merge in the code.
+  Functional Architecture Diagrams (FAD) of a service: what it does as
+  functions and information flows, compared with how its code is organised.
+  Use when asked for a functional architecture diagram or FAD, to check where
+  a service's code and its functions differ, or to find what to split, merge
+  or improve in code that has a diagram.
 ---
 
 # Functional architecture diagram
@@ -25,12 +24,11 @@ names: `model.json`, `index.html`, `shots/`. When it names none, use
 keeps out of git (`target/`, `build/`, `out/`) and say where it is.
 
 - [`references/model.md`](references/model.md): the model's fields, the
-  coordinate grid and what the checker tests. Read it before writing a model.
+  layout rules, the coordinate grid and what the checker tests. Read it
+  before writing a model.
 - [`references/example-model.json`](references/example-model.json): the worked
   example, a small greenhouse climate service (its code is not part of the
   skill). Copy its layout habits, not its content.
-- [`references/notation.md`](references/notation.md): the notation's rules and
-  the sources behind them. Read it before step 3.
 - [`references/reading.md`](references/reading.md): what the code records of a
   finished diagram imply, and how to get refactoring candidates from them.
   Asked for candidates on a service that has a diagram, follow that file
@@ -49,19 +47,26 @@ OpenAPI, a schema) lists those faster than the code does. Without a glossary,
 collect the terms the README and the code's own names use; another service's
 glossary does not apply. Draw from the checked-out working tree.
 
-Done when you can say in two sentences what the service is for, in the
-domain's words, and list every external product with what it gives and takes.
-`meta.service` is the service's directory as a path from the repository root
-(`.` when the repository is the service); the checker finds the cited code
-through it. `meta.source` names the commit
+Set `meta.service` to the service's directory as a path from the repository
+root (`.` when the repository is the service); the checker finds the cited
+code through it. `meta.source` names the commit
 (`git log -1 --format=%h -- <service>`) and the month the model was drawn
 from, or says "the working tree" when the code has no commit yet.
+
+Done when you can say in two sentences what the service is for, in the
+domain's words, and list every external product with what it gives and takes.
 
 ### 2. Level 0: scope and external products
 
 One box for the product, external products outside it: left when they give
-input, right when they take output, on both sides when they do both. Flows are
-information, named in lower case. Write `purpose` and `viewpoint`.
+input, right when they take output, on both sides when they do both. Write
+`purpose` and `viewpoint`.
+
+Flows are information, named in lower case with the domain's noun. Keep a
+capital only for a proper name, an acronym, or where the glossary's capital
+tells a term from the ordinary word, and list those in `meta.allowUpper`.
+Qualify a word that has several meanings in the domain every time you write
+it (four kinds of "mode" in one plant's control).
 
 - A client that asks and gets an answer (request and response) sits once, on
   the side of the function that serves it.
@@ -94,6 +99,13 @@ Follow the method's order:
    on it.
 5. Connect each external product to the function that deals with it.
 
+A **trigger** (`trig`) is an event that starts something: a tick, a probe, a
+task that stopped. Draw one where a function sets another going; the order
+in which things happen belongs in a scenario (step 5).
+
+Place and route the boxes by the Layout rules in
+[`references/model.md`](references/model.md).
+
 | Kind of service | Operational flow is | Steering is usually |
 |---|---|---|
 | Controller | acquire, compute, publish | modes, parameters, schedules, alarms |
@@ -101,7 +113,10 @@ Follow the method's order:
 | Frontend | one function per app, the user on one side and its API on the other | navigation, session; an app's own steering goes on level 2 |
 | Library | what callers get from it | configuration |
 
-Name every function with a capitalised noun phrase from the glossary. Give
+Name every function with a capitalised noun phrase from the glossary
+("Planning", not "Plan"); where the method's word and the glossary's clash,
+the glossary's wins. In every text call a box a function, also where the
+code or the domain says "module". Give
 what runs only in simulation or tests the `sim` flag, what runs at build time
 the `build` flag, and hide both by default. The default view must still show
 what the service is for: when its main work happens at build time, keep the
@@ -122,8 +137,9 @@ strategic function that reads them, draw an onward flow only where a scenario
 follows that setting, and put the rest in the details. What one function
 works out at start for another (filters, tables, schemas) is information like
 any other. When the budget still does not hold, fold into the details in this
-order: remaining settings flows, build-time elements. A flow that "one function, one box" asks for is never
-folded: without it the figure says something false. When only such flows keep
+order: remaining settings flows, build-time elements. A flow that "one
+function, one box" asks for is never folded: without it the figure says
+something false. When only such flows keep
 the figure over 65, leave it over and say so in the report; a clean layout
 matters more than the count.
 
@@ -138,7 +154,7 @@ start-up settings only, or nothing (an open end for step 6).
 Decompose a function when the domain's own structure hides inside it: the
 controllers per subsystem inside a control function, the handlers per message
 type inside a translator. Its boundary flows carry the same C, I and O codes
-as on level 1.
+as on level 1. Level 2 is the deepest level.
 
 ### 5. Scenarios: follow the information
 
@@ -177,6 +193,9 @@ end with status `to judge`: whether it is a gap is the team's call. Draw a
 A function with no outgoing flow may be a missing flow instead: step 7 looks
 up whether another function does the same work, and the open end goes when it
 does.
+
+Done when the diagram has been read for each of the five, and every one found
+is an open end.
 
 ### 7. Code against diagram
 
@@ -247,6 +266,8 @@ this service's own glossary's _Avoid_ words in `meta.banned`, the ones that
 are wrong in every sense; without a glossary leave it empty and say so in
 `conceptsLead`.
 
+Done when every domain word on a flow or in a text has a `concepts` entry.
+
 ### 9. Build, check, look
 
     python3 <skill>/scripts/build.py <dir>/model.json
@@ -260,7 +281,8 @@ that line. Read every pair; correct the number or the sentence.
 Fix every `ERROR`. Fix each `WARN` or be ready to justify it. A `NOTE` marks
 a spot to look at: in the screenshot, or for a function without an outgoing
 or incoming flow, in the code (step 7). Then read every screenshot: the checker
-estimates, your eyes decide. Repeat until all hold:
+estimates, your eyes decide. Move boxes and lanes by the Layout rules in
+`references/model.md`, and repeat until all hold:
 
 - every label is readable, on its own flow, clear of boxes and other lines;
 - level 1's default view has at most two crossings and reads left to right;
@@ -276,24 +298,3 @@ The two-sentence purpose, the checker's summary line, the open ends, every
 claim you could not verify from the repository (who operates an external
 product, what a planned feature will do), every name you coined because the
 code's own was cryptic, and what you left out and why.
-
-## Layout
-
-Place all boxes first, then route. Coordinates and the grid are in
-`references/model.md`.
-
-- Put an external product at the height of the function it talks to.
-- A flow is straight when its boxes line up; otherwise it runs through the gap
-  between two rows or two columns, one lane per flow.
-- Of two flows that turn in the same gap, the one that travels further takes
-  the outer lane; this keeps them from crossing.
-- A request and its feedback run parallel, at least 45px apart, labels on the
-  outer sides.
-- Two operational branches become two rows in the operational band; a function
-  that feeds both is one tall box spanning both rows.
-- A flow that has to cross half the figure means a box is in the wrong place:
-  move the box before you reroute.
-- More than three flows between two functions means the cut is wrong: merge
-  them or cut elsewhere.
-- Put a label on its flow's longest segment; in a gap under 60px, wrap it or
-  move it above or below.
