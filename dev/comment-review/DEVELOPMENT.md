@@ -143,6 +143,11 @@ There is no script to run. A change is tested by a run:
   places. Hand-written hunks came out wrong, unfenced hunks lost their
   colour and removed lines, and the user wanted the files untouched until
   the answers are in.
+- **The working copy goes over the file only while the file is
+  unchanged.** A pristine copy beside it is compared with `cmp` first;
+  otherwise the accepted changes are applied as edits. Copying blindly
+  would drop a Chat outcome the copy did not hold, or erase an edit made to
+  the file after the copy was taken.
 - **The second option names the proposed change** (Remove, Reword, Rename
   `x`, Rename test). The first session offered do and don't with such
   variants. The user cut that to Keep, Remove and Chat when editing the

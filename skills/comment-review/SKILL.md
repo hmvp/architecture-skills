@@ -90,11 +90,14 @@ Use the question tool, in the order the plan sets.
 
 - **One question per comment or group**, as the plan sets; at most four
   questions per call.
+- **One change per question**: a follow-up change, such as a rename, gets its
+  own question.
 - **The question stands alone**: the comment's text, its file and line, and in
   one sentence why you classify it so.
 - **The preview is a real diff of an untouched file**: copy the file to a
-  scratch directory, apply the file's proposals to the copy, and run once
-  `diff -U6 --label a/<path> --label b/<path> <file> <copy>` with the
+  scratch directory twice, a pristine copy and a working copy. Apply the
+  file's proposals to the working copy, and run once
+  `diff -U6 --label a/<path> --label b/<path> <file> <working copy>` with the
   repo-relative path. Paste each change's hunk unchanged inside a
   ```` ```diff ```` fence: the preview box renders markdown, and the fence keeps
   the `-` lines and the colour. Two changes in one hunk share it. Describe
@@ -113,9 +116,14 @@ plan sets.
 
 ### 6. Apply and recheck
 
-Once a file's questions are answered, undo the kept changes in the copy and
-copy it over the file. After a batch, reread the deletions: a deleted comment can leave a misleading name behind
-(a parameter named after inputs that now also gets outputs), and
+Once a file's questions are answered, make the working copy hold exactly what
+was accepted: undo each change the user declined, and apply what a Chat answer
+settled on. Copy it over the file only when `cmp` shows the file still matches
+the pristine copy; when it does not (an earlier change or the user edited it),
+apply the accepted changes to the file with edits instead.
+
+After a batch, reread the deletions: a deleted comment can leave a misleading
+name behind (a parameter named after inputs that now also gets outputs), and
 the honest fix is then the rename.
 
 Done when every accepted change is applied and every deletion reread.
