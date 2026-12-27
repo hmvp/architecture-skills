@@ -1,44 +1,177 @@
 # Developing comment-review
 
-> Stub: written from the skill and the commit that added it. Fill in what
-> the runs taught.
-
 ## Where it came from
 
-The skill was taken from the docs of a private repository, where it was
-built in one session with one user. That repository's dependencies,
-services, recipes and generated files were taken out: the inventory search
-is a Python example to adapt, the checks and generated artifacts are
-described by kind, and the calibration is that one user's decisions, as a
-starting point.
+The skill was written at the end of one session in a private repository,
+from how that session went. Two runs on another service of the same
+repository followed. Neither got through its first questions. The services
+are described only as far as a lesson needs.
+
+### The first session, by hand
+
+The user asked for every comment in one Python service (source, analysis
+scripts, tests, about 430 comment lines) to be sorted: does it add what the
+code cannot say, does it prop up a workaround or smell, or is it redundant?
+The first answer was a report by class. The user then set the procedure:
+per class, a diff of the change and a question (do, don't, focus on this
+comment, chat), restatements first, the keeps last, on a new branch.
+
+Three corrections made the questions work:
+
+- **"The diff was not good and don't group comments."** The first question
+  call had asked about several comments in one question. From then on each
+  question covered one comment.
+- **"Give more context in diff."** Previews with two or three lines of
+  context were rejected; about six lines on each side were accepted.
+- **"Think a bit more about each comment, you just gave a good suggestion
+  when I chose chat. Also think a bit more about the removed comments I
+  already accepted."** The agent had been classifying from the comment's
+  text. Rereading the accepted deletions turned up parameter names that the
+  deleted comments had been covering for. Hence step 2's three questions
+  and the recheck in step 5.
+
+The best changes came from Chat answers, where the agent read further
+before proposing anything:
+
+- two near-identical branches, each with its own comment, merged into one
+  that states the rule;
+- a test helper that missed one exclusion, so seven test files kept the same
+  entry in a hand-made ignore list with a comment explaining it; fixing the
+  helper removed the entries and the comments;
+- a comment that said cached values never expire, shown false by reading
+  the cache in another service;
+- reasons that named a removed dependency or service; checking who still
+  read two fields showed one field could go, and the other's removal
+  changed behaviour, which the user then decided.
+
+What the user kept is the calibration: section labels over fields whose
+names repeat them, test banners (one was added), all the TODOs asked about,
+commented-out reference code, and a step-narration comment. After the
+commit the user had two deleted section labels restored, one of them
+labelled inaccurate in its question. Where a test name was weaker than its
+comment, the user chose a rename over a docstring every time.
+
+The user asked to go through the keeps one at a time as well, and stopped
+after about fifteen keep questions: "I'm done with this, make a commit".
+
+One crutch grew past a comment change. Fixing its reason meant changing
+how a family of type aliases was declared, which changed the generated
+API specification consumed by two other services. The user asked for it
+as a separate commit after the comment commit.
+
+Verification caught two things. A documentation fingerprint test failed
+because commented code had changed; the document was checked and
+restamped. The formatter recipe did not cover scripts outside the source
+and test directories.
+
+The user then asked for a skill "that checks comments that can be
+removed", chose to invoke it by hand, and edited the draft before
+committing it.
+
+### Two runs on a Rust service
+
+**The first run** used the skill as committed. The user stopped it at the
+first questions, three times over:
+
+- The previews were hand-written diffs with wrong hunk counts and too
+  little context. The next try trimmed `git diff` output. It also left the
+  hunks unfenced, so markdown rendered the removed lines as bullets
+  without colour: "keep color and actual removed line".
+- On its own, the agent decided not to ask about the test comments.
+- After a Chat answer, it built towards a code change without checking the
+  comment's claim, which turned out to be wrong in general.
+
+The user stopped the run ("you are hallucinating or I wrote this skill
+wrong, but the result is not ok") and had the skill revised, deciding:
+
+- `///` and `//!` doc comments stay out of scope, like docstrings;
+- the review starts with a summary: the comments by class, a proposed
+  order, and which classes are asked per comment, which grouped and which
+  handled without a question;
+- the working tree stays untouched until the answers are in. Previews come
+  from one `diff -U6` per file against a scratch copy with the proposals
+  applied, inside a diff fence. Applying the proposals in the working tree
+  and undoing them on Keep was tried and dropped.
+
+**The second run** used that revision. The user agreed to the summary
+and plan. The first question call grouped two comments, put a deletion and
+a test rename in one question, opened with the hardest stale and false
+cases, showed a 36-line preview against the ten-line rule, and offered only
+Keep, Remove and Chat. The user rejected it ("this does not work") and
+stopped the run when the agent asked which difference was to blame. The
+cause was never established.
+
+The revision was committed only on a branch of that repository. This
+skill was taken from its main branch, the first session's version.
 
 ## Testing a change
 
 There is no script to run. A change is tested by a run:
 
 1. Pick a service with grown code and a person at hand who knows why its
-   code is as it is. `examples/greenhouse` works for a first try.
+   code is as it is. `examples/greenhouse` works for a first try; a
+   service in a language other than Python tests the inventory.
 2. Have a fresh agent follow the skill, with only the skill's directory as
    instruction, and keep a log of where the skill was unclear, missing
    something or led it wrong.
 3. Look at whether the inventory found every comment, whether each class
    is backed by something the agent read or ran, and whether the questions
    stood alone, one comment each.
-4. Compare the answers with the calibration: a user who keeps overruling
+4. Look hard at the first question call: both failed runs failed there.
+   Check that the previews render as diffs, with colour, the removed line
+   and real line numbers, and that the order starts with the easy cases.
+5. Compare the answers with the calibration: a user who keeps overruling
    the same kind of recommendation points to a rule to change.
 
 ## Decisions so far
 
-- **One comment per question**, with the questions asked in a fixed order:
-  restatements, crutches, stale comments, then the keeps.
+- **One comment per question.** The user's first correction. A follow-up
+  change found later, such as a rename, gets its own question.
+- **Restatements first**, crutches and stale comments next, the keeps
+  last. The user set this order. The easy questions come first, and the
+  one run that opened with the hard cases was rejected.
+- **Previews are real diffs** with about six lines of context, described
+  instead when a change spans more than ten lines or several places.
+  Hand-written hunks came out wrong.
+- **The second option names the proposed change** (Remove, Reword, Rename
+  `x`, Rename test). The first session offered do and don't with such
+  variants. The user cut that to Keep, Remove and Chat when editing the
+  draft, which did not fit a crutch whose change is code. "Focus on this
+  comment" was never chosen, and is gone.
 - **A crutch is coded away**, not reworded: a better name or the code
   change makes the comment unnecessary.
-- **Chat digs further** before it answers; in the first session it turned up
-  the best changes.
+- **Chat digs further** before it answers, and checks the comment's claim
+  first. In the first session it turned up the best changes. In a later
+  run, building on a claim nobody had checked went wrong.
+- **Deletions are reread.** A deleted comment can leave a misleading name.
+- **A reason is checked against the dependency manifest and the services
+  it names.** Removed dependencies and services were the most common
+  cause of stale reasons.
+- **Invoked by hand**, as the user chose: a review goes through every
+  comment with the user, which nobody wants to start by accident.
 - **The calibration is one user's**: a starting point for recommendations,
   overruled by the user the skill works with.
 
 ## Open work
 
-- No run since the skill was taken out of its first repository.
-- The inventory search is given for Python only.
+1. **No run has passed.** Since the skill left its first repository there
+   has been no run at all. Before that, both runs on a second service were
+   stopped at their first questions, and the second one's cause is unknown.
+2. **The revision is not here.** The summary-and-plan step, the
+   scratch-copy diffs and the Rust inventory pattern exist only on a
+   branch of the first repository. Its one run failed on how the
+   questions were asked, which says little about the plan itself.
+3. **Per comment against grouped.** The first session's user said not to
+   group. The same user later asked for a plan that groups some classes
+   and handles others without a question. Asking about every keep is long:
+   the first session stopped part way through, and the Rust service had
+   about 150 keeps among 190 comments. The skill does not yet say when a
+   group or a blanket keep is right.
+4. **Cheap, correct previews.** The scratch-copy `diff` recipe was proposed
+   to fit "not too expensive" and has not run.
+5. **The inventory search is given for Python only.** For Rust, `//` line
+   comments are in scope and `///` and `//!` doc comments are not; other
+   languages need the same decision.
+6. **When a crutch's fix grows.** A change that reaches generated
+   artifacts or other services went in a commit of its own in the first
+   session. The skill does not say so yet.
