@@ -8,8 +8,7 @@ disable-model-invocation: true
 
 Go through every comment in a scope (usually one service), decide per comment
 whether it earns its place, and change it with the user, asking per comment
-or per group as agreed in a plan.
-A comment earns its place by saying **why**: what the code cannot say. The
+or per group as agreed in a plan. A comment earns its place by saying **why**: what the code cannot say. The
 interesting finds are rarely the restatements; they are the **crutches**, where
 the comment explains around code that should change, and the **stale** ones,
 whose reason no longer holds.
@@ -106,8 +105,9 @@ Use the question tool, in the order the plan sets.
   Reword, Rename `x`); Chat. For a why you keep as it is, the second option
   is Remove.
 
-On **Chat**, dig further before answering: read the consumers, run the claim,
-look at what the comment's neighbours depend on. Come back with what you found
+On **Chat**, dig further before answering. First check the comment's claim,
+by reading or running it; then read the consumers and look at what the
+comment's neighbours depend on. Come back with what you found
 and two or three options with a recommendation. A Chat answer turned up the
 best changes in the session this skill came from.
 
@@ -125,6 +125,10 @@ apply the accepted changes to the file with edits instead.
 After a batch, reread the deletions: a deleted comment can leave a misleading
 name behind (a parameter named after inputs that now also gets outputs), and
 the honest fix is then the rename.
+
+A change that reaches generated artifacts or other services (a crutch's fix
+that changes an API specification, say) goes in a commit of its own, after
+the comment commit.
 
 Done when every accepted change is applied and every deletion reread.
 

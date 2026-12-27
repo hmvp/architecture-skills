@@ -99,13 +99,6 @@ Follow the method's order:
    on it.
 5. Connect each external product to the function that deals with it.
 
-A **trigger** (`trig`) is an event that starts something: a tick, a probe, a
-task that stopped. Draw one where a function sets another going; the order
-in which things happen belongs in a scenario (step 5).
-
-Place and route the boxes by the Layout rules in
-[`references/model.md`](references/model.md).
-
 | Kind of service | Operational flow is | Steering is usually |
 |---|---|---|
 | Controller | acquire, compute, publish | modes, parameters, schedules, alarms |
@@ -116,11 +109,19 @@ Place and route the boxes by the Layout rules in
 Name every function with a capitalised noun phrase from the glossary
 ("Planning", not "Plan"); where the method's word and the glossary's clash,
 the glossary's wins. In every text call a box a function, also where the
-code or the domain says "module". Give
-what runs only in simulation or tests the `sim` flag, what runs at build time
-the `build` flag, and hide both by default. The default view must still show
-what the service is for: when its main work happens at build time, keep the
-flag and hide only `sim`.
+code or the domain says "module".
+
+Give what runs only in simulation or tests the `sim` flag, what runs at
+build time the `build` flag, and hide both by default. The default view must
+still show what the service is for: when its main work happens at build
+time, keep the flag and hide only `sim`.
+
+A **trigger** (`trig`) is an event that starts something: a tick, a probe, a
+task that stopped. Draw one where a function sets another going; the order
+in which things happen belongs in a scenario (step 5).
+
+Place and route the boxes by the Layout rules in
+[`references/model.md`](references/model.md).
 
 **One function, one box.** A function is drawn once, however many places in
 the code do its work. When another function does what a box is named for (a
@@ -139,9 +140,8 @@ works out at start for another (filters, tables, schemas) is information like
 any other. When the budget still does not hold, fold into the details in this
 order: remaining settings flows, build-time elements. A flow that "one
 function, one box" asks for is never folded: without it the figure says
-something false. When only such flows keep
-the figure over 65, leave it over and say so in the report; a clean layout
-matters more than the count.
+something false. When only such flows keep the figure over 65, leave it
+over and say so in the report; a clean layout matters more than the count.
 
 Done when every level-0 flow enters or leaves exactly one function, every
 function has a `details` text with its code paths, no details text has its
@@ -155,6 +155,8 @@ Decompose a function when the domain's own structure hides inside it: the
 controllers per subsystem inside a control function, the handlers per message
 type inside a translator. Its boundary flows carry the same C, I and O codes
 as on level 1. Level 2 is the deepest level.
+
+Done when each decomposed function's boundary flows carry its level-1 codes.
 
 ### 5. Scenarios: follow the information
 

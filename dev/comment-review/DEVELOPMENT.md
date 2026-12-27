@@ -160,6 +160,10 @@ There is no script to run. A change is tested by a run:
   first. In the first session it turned up the best changes. In a later
   run, building on a claim nobody had checked went wrong.
 - **Deletions are reread.** A deleted comment can leave a misleading name.
+- **A fix that reaches generated artifacts or other services gets its own
+  commit**, after the comment commit. In the first session a crutch's fix
+  changed the generated API specification two other services consume, and
+  the user asked for it apart.
 - **A reason is checked against the dependency manifest and the services
   it names.** Removed dependencies and services were the most common
   cause of stale reasons.
@@ -185,6 +189,3 @@ There is no script to run. A change is tested by a run:
    to be "not too expensive" and has not run.
 5. **The inventory search is given for Python and Rust.** Other languages
    need the same decision about doc comments that Rust got.
-6. **When a crutch's fix grows.** A change that reaches generated
-   artifacts or other services went in a commit of its own in the first
-   session. The skill does not say so yet.
