@@ -105,6 +105,45 @@ The revision was committed only on a branch of that repository. This
 skill was first taken from its main branch, the first session's version,
 and the revision was ported afterwards.
 
+### Two runs without a user
+
+Two fresh agents on a stronger model then ran the skill from this
+repository, one on a Rust game library (136 comments) and one on a Python
+service of the first repository (84 comments). No user was at hand: each
+wrote its plan, took it as agreed, and wrote its question calls to files
+instead of asking. So these runs say nothing about how a user takes the
+questions, or how the previews render.
+
+Both calls kept to what the Rust runs had broken: one change per question,
+the easy cases first, options named after the change, follow-ups in a
+question of their own. What both ran into:
+
+- **Previews of 20 to 54 lines.** One working copy per file held every
+  proposal, so `diff -U6` joined neighbouring questions' changes into one
+  hunk, and a question's preview was mostly another question's change.
+  Neither agent could tell whether "more than ten lines" counted the hunk
+  or the change.
+- **More than half of one service's comments were outside its source**: in
+  the manifest, the recipes, the container file and the chart, hidden files
+  among them. The stale finds there were among the best. The other service
+  had comments in shaders and its manifest.
+- **A comment that is partly false had no class.** Stale said delete and Why
+  allowed a reword only for a typo; both agents reworded to the verified
+  fact.
+- **The repository's own rules for comments settled cases**, and the skill
+  did not send the agent to them.
+- **The evidence was outside the service**: the dependency's source at the
+  locked version (a snippet needs a full build in Rust), the repository's
+  recipes and CI, and the same comment copied into sibling services.
+- **A code change went unchecked.** One agent ran the service's checks on a
+  scratch copy before asking; the other could not build, and its previews
+  were formatted only.
+- **One question was then put to the user for real**, a one-line reword
+  with the header lines and six lines of context in a `diff` fence. It
+  rendered with colour, and the user found the context good.
+- **"A new branch from the default branch"** did not fit a working tree on
+  another branch, or one with uncommitted work in scope.
+
 ## Testing a change
 
 There is no script to run. A change is tested by a run:
@@ -138,16 +177,25 @@ There is no script to run. A change is tested by a run:
   last, as the plan's default. The user set this order. The easy questions
   come first, and the one run that opened with the hard cases was rejected.
 - **Previews are real diffs** with about six lines of context, made with
-  one `diff` per file against a scratch copy, and fenced as `diff`. They are
-  described instead when a change spans more than ten lines or several
-  places. Hand-written hunks came out wrong, unfenced hunks lost their
+  one `diff` per question against a scratch copy that holds that question's
+  change alone, and fenced as `diff`. They are described instead when the
+  question's own changed lines number more than ten or sit in more than two
+  hunks. Hand-written hunks came out wrong, unfenced hunks lost their
   colour and removed lines, and the user wanted the files untouched until
-  the answers are in.
-- **The working copy goes over the file only while the file is
-  unchanged.** A pristine copy beside it is compared with `cmp` first;
-  otherwise the accepted changes are applied as edits. Copying blindly
-  would drop a Chat outcome the copy did not hold, or erase an edit made to
-  the file after the copy was taken.
+  the answers are in. One copy per file with every proposal was tried: its
+  hunks joined the changes of several questions.
+- **Accepted changes are applied as edits.** Copying a working copy over
+  the file, guarded by `cmp` against a pristine copy, went with the copy per
+  file: a copy per question holds one change and cannot be the file's new
+  content.
+- **Files that build and configure the service are in scope**, and
+  docstrings and doc comments are out in every language; a false one is
+  noted in the summary.
+- **A partly false comment is reworded to the verified fact**, in Stale and
+  in Why.
+- **A code change is checked on a scratch copy before it is asked**, or the
+  question says it is unchecked.
+- **The working tree is reviewed as it is**, on a branch from its commit.
 - **The second option names the proposed change** (Remove, Reword, Rename
   `x`, Rename test). The first session offered do and don't with such
   variants. The user cut that to Keep, Remove and Chat when editing the
@@ -174,9 +222,10 @@ There is no script to run. A change is tested by a run:
 
 ## Open work
 
-1. **No run has passed.** Since the skill left its first repository there
-   has been no run at all. Before that, both runs on a second service were
+1. **No run with a user has passed.** Both runs on a second service were
    stopped at their first questions, and the second one's cause is unknown.
+   The two runs without a user got further on paper only; the copy per
+   question has not run at all.
 2. **The plan is barely tested.** Its one run got as far as agreeing the
    plan and failed on the first questions, which says little about the
    plan itself.
@@ -185,7 +234,10 @@ There is no script to run. A change is tested by a run:
    keep is long: the first session stopped part way through, and the Rust
    service had about 150 keeps among 190 comments. Grouping comments that
    each need their own change was part of the rejected call.
-4. **Cheap, correct previews.** The scratch-copy `diff` recipe was written
-   to be "not too expensive" and has not run.
-5. **The inventory search is given for Python and Rust.** Other languages
-   need the same decision about doc comments that Rust got.
+4. **Comments that are the documentation.** A language without doc
+   comments (a shader language) documents its items in plain comments. One
+   run kept them all without a question; the skill does not say so.
+5. **Kept section labels against removed template leftovers.** A chart's
+   generated helper comments are both, and the calibration does not say
+   which wins.
+6. **Steps 6 and 7 have not run** outside the first session.
