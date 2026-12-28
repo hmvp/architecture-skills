@@ -21,7 +21,9 @@ is in, wherever the skill is installed; the scripts need only Python 3, and
 `shoot.py` a headless Chromium. Output goes to the directory the request
 names: `model.json`, `index.html`, `shots/`. When it names none, use
 `functional-architecture/<service's name>/` inside a directory the repository
-keeps out of git (`target/`, `build/`, `out/`) and say where it is.
+keeps out of git (`target/`, `build/`, `out/`) and say where it is. When the
+output lies outside the repository, set `FAD_REPO` to the repository's
+directory for every script: they find the cited code through it.
 
 - [`references/model.md`](references/model.md): the model's fields, the
   layout rules, the coordinate grid and what the checker tests. Read it
@@ -69,7 +71,12 @@ Qualify a word that has several meanings in the domain every time you write
 it (four kinds of "mode" in one plant's control).
 
 - A client that asks and gets an answer (request and response) sits once, on
-  the side of the function that serves it.
+  the side of the function that serves it. A product whose input and output
+  different functions deal with sits on both sides.
+- A person who uses the product through a device (a player with a headset, a
+  user at a screen) is an external product like any other: what they do is
+  input, what they see and hear is output. Split what they do into one flow
+  per function that deals with it.
 - The giver of an input is the product that delivers it at run time; name its
   author in the details.
 - Log output is a flow only when something reads it; otherwise it belongs in
@@ -105,6 +112,10 @@ Follow the method's order:
 | Translator or pipeline | receive, translate, deliver | subscriptions, schemas, health |
 | Frontend | one function per app, the user on one side and its API on the other | navigation, session; an app's own steering goes on level 2 |
 | Library | what callers get from it | configuration |
+| Interactive application or game | one function per thing the user does with it | what moves the user from one to the next, saved state |
+
+A library whose entry point runs a process of its own (a thread, a pipeline)
+is drawn as that process, with the caller as an external product.
 
 Name every function with a capitalised noun phrase from the glossary
 ("Planning", not "Plan"); where the method's word and the glossary's clash,
@@ -134,13 +145,17 @@ domain tells the two apart, and name them so.
 **Budget**: 6 to 12 functions and 65 elements in the default view. Start-up
 settings are the usual way to blow it. Settings are what comes from outside
 at start: the environment, arguments, files. Draw one settings flow into the
-strategic function that reads them, draw an onward flow only where a scenario
-follows that setting, and put the rest in the details. What one function
+function that reads them (the strategic one, when there is one), draw an
+onward flow only where a scenario follows that setting, and put the rest in
+the details. What one function
 works out at start for another (filters, tables, schemas) is information like
 any other. When the budget still does not hold, fold into the details in this
-order: remaining settings flows, build-time elements. A flow that "one
-function, one box" asks for is never folded: without it the figure says
-something false. When only such flows keep the figure over 65, leave it
+order: settings flows no scenario follows, build-time elements. Then draw
+fewer boxes: merge two functions the domain barely tells apart, merge two
+external products that are one party to the domain, or draw sibling functions
+(the rooms of a game, the handlers per message type) as one function and
+decompose it on level 2. A flow that "one function, one box" asks for is
+never folded: without it the figure says something false. When only such flows keep the figure over 65, leave it
 over and say so in the report; a clean layout matters more than the count.
 
 Done when every level-0 flow enters or leaves exactly one function, every
@@ -213,7 +228,11 @@ The status follows the function's main unit, the one that holds the larger
 part of its own logic: `own` when that unit is the function's alone, `shared`
 when it also holds other functions. A function is `spread` only when the same
 rule or decision is written in two places (a copy, or two policies for one
-thing), or when no unit holds about two-thirds of its logic. A smaller piece
+thing), or when no unit holds about two-thirds of its logic. A function that
+is both is `spread`, and its text names the unit it shares. A function
+decomposed on level 2 whose parts each have a unit of their own has its logic
+where the decomposition puts it: judge it by its parts, and say so in the
+text. A smaller piece
 elsewhere (a helper, a value worked out at start, a default) is named in the
 entry's text and leaves the status as it is: when every function is `spread`,
 the record tells a reader nothing. Look both ways:
@@ -282,7 +301,8 @@ that line. Read every pair; correct the number or the sentence.
 
 Fix every `ERROR`. Fix each `WARN` or be ready to justify it. A `NOTE` marks
 a spot to look at: in the screenshot, or for a function without an outgoing
-or incoming flow, in the code (step 7). Then read every screenshot: the checker
+or incoming flow, in the code (step 7). Then read every screenshot, the
+`page-<n>` ones included: the checker
 estimates, your eyes decide. Move boxes and lanes by the Layout rules in
 `references/model.md`, and repeat until all hold:
 
@@ -292,11 +312,17 @@ estimates, your eyes decide. Move boxes and lanes by the Layout rules in
 - each scenario lights a connected path, its numbers and timing tags clear of
   labels and arrowheads;
 - in the code view (`l1#code`) the unit under each box is readable;
-- the tables on the `page` shot say what you meant.
+- the tables on the `page-<n>` shots say what you meant.
+
+When `shoot.py` finds no browser and none can be installed, the checker's
+estimates are all there is: fix every `WARN` and every `NOTE` about a label,
+a badge or a text, and say in the report that nobody has looked at the
+figures.
 
 ### 10. Report
 
-The two-sentence purpose, the checker's summary line, the open ends, every
+The two-sentence purpose, the checker's summary line, whether the screenshots
+were read, the open ends, every
 claim you could not verify from the repository (who operates an external
 product, what a planned feature will do), every name you coined because the
 code's own was cryptic, and what you left out and why.

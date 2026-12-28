@@ -4,9 +4,10 @@
 Usage: python3 shoot.py <page.html> <outdir> [spec ...]
 
 A spec is <fig> or <fig>#<scenario>, e.g. l1, l1#tick, l0, control, l2-0, or page: the
-whole page (details panel, open ends, concepts, tables) in a 1800x7000 window.
+whole page (details panel, open ends, concepts, tables), top to bottom in parts of one
+window each.
 Without specs: every figure once, l1#<id> for every scenario and the code view, and page.
-Writes <outdir>/<fig>[-<scenario>].png.
+Writes <outdir>/<fig>[-<scenario>].png, and for page <outdir>/page-1.png, page-2.png, ...
 
 Browser: $FAD_CHROME, else the newest Playwright chrome-headless-shell in
 ~/.cache/ms-playwright, else chromium, chromium-browser or google-chrome on PATH.
@@ -22,6 +23,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+PART = 1300  # height of the window, and of the part of the page in one page-<n>.png
 
 
 def browser():
@@ -56,6 +59,33 @@ def default_specs(page):
     return specs + (["l1#code"] if model.get("code") else []) + ["page"]
 
 
+def shot(chrome, url, png, spec):
+    """Screenshot one URL in a window 1800 wide and PART high; 1 when it failed."""
+    cmd = [chrome, "--headless", "--no-sandbox", "--hide-scrollbars", f"--window-size=1800,{PART}",
+           "--virtual-time-budget=3000", f"--screenshot={png}", url]
+    png.unlink(missing_ok=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if r.returncode or not png.exists():
+        print(f"shoot: {spec} failed:\n{r.stderr.strip()[-2000:]}", file=sys.stderr)
+        return 1
+    print(png)
+    return 0
+
+
+def page_parts(chrome, page, outdir):
+    """The whole page as page-1.png, page-2.png, ...: PART high each, read top to bottom."""
+    for old in outdir.glob("page*.png"):
+        old.unlink()
+    cmd = [chrome, "--headless", "--no-sandbox", f"--window-size=1800,{PART}", "--virtual-time-budget=3000", "--dump-dom", f"file://{page}"]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    m = re.search(r'data-height="(\d+)"', r.stdout)
+    if not m:
+        print(f"shoot: page failed: the page did not report its height\n{r.stderr.strip()[-2000:]}", file=sys.stderr)
+        return 1
+    tops = range(0, int(m.group(1)), PART)
+    return sum(shot(chrome, f"file://{page}?top={top}", (outdir / f"page-{n}.png").resolve(), f"page-{n}") for n, top in enumerate(tops, 1))
+
+
 def main(argv):
     if len(argv) < 3:
         print((__doc__ or "").strip(), file=sys.stderr)
@@ -68,17 +98,11 @@ def main(argv):
     for spec in specs:
         fig, _, scenario = spec.partition("#")
         png = (outdir / (fig + (f"-{scenario}" if scenario else "") + ".png")).resolve()
-        url = f"file://{page}" + ("" if fig == "page" else f"?fig={fig}") + (f"#{scenario}" if scenario else "")
-        size = "1800,7000" if fig == "page" else "1800,1300"
-        cmd = [chrome, "--headless", "--no-sandbox", "--hide-scrollbars", f"--window-size={size}",
-               "--virtual-time-budget=3000", f"--screenshot={png}", url]
-        png.unlink(missing_ok=True)
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-        if r.returncode or not png.exists():
-            failed += 1
-            print(f"shoot: {spec} failed:\n{r.stderr.strip()[-2000:]}", file=sys.stderr)
-        else:
-            print(png)
+        if fig == "page":
+            failed += page_parts(chrome, page, outdir)
+            continue
+        url = f"file://{page}?fig={fig}" + (f"#{scenario}" if scenario else "")
+        failed += shot(chrome, url, png, spec)
     return 1 if failed else 0
 
 

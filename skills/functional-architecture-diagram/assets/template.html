@@ -371,6 +371,12 @@ const hash=location.hash.slice(1);if(S.some(s=>s.id===hash))pick(hash);
   for(const n of [document.body,...mark])if(!keep.includes(n))for(const c of n.children)if(!mark.has(c)&&c.tagName!=='SCRIPT')c.style.display='none';
  }
 }
+/* ---------- ?top=<px>: the page from that height on, for a screenshot of one part ---------- */
+{
+ document.documentElement.dataset.height=document.documentElement.scrollHeight;
+ const top=+new URLSearchParams(location.search).get('top');
+ if(top>0)document.body.style.marginTop=`-${top}px`;
+}
 }
 }
 </script>

@@ -2,7 +2,8 @@
 
 One JSON file describes the whole page. Beyond the commands in the skill's step 9: `build.py` takes `-o out.html` (default
 `index.html` next to the model), `scripts/check.py model.json` checks without building, and `shoot.py page.html outdir [l1#tick ...]`
-takes only the views named (the default list includes `page`: the whole page at 1800×7000, for the details panel and tables).
+takes only the views named (the default list includes `page`: the whole page from top to bottom as `page-1.png`, `page-2.png`, ..., for the details panel
+and tables).
 `references/example-model.json` is a complete model. All coordinates are SVG pixels, origin top left.
 Text is plain: no HTML or markdown anywhere.
 
@@ -144,6 +145,7 @@ Place all boxes first, then route.
 - Level 2 H 540: scope x 330 w 1110 (the example: y 110, h 410, which leaves room above it); parts 270×78 in columns x 360,
   750, 1140; context boxes left x 30 w 190, right x 1530 w 170, above the scope at y 14.
   A context box sits where its flow enters, as IDEF0 draws it: C flows from above the scope, I flows from the left, O flows to the right.
+  A context box is drawn once: one that both gives and takes sits where what it gives enters, and takes its flow back there.
 - Keep a 320×44 area free at the scope's lower-right corner for its name (level 1 and 2). Set a band's `ly` when a lane runs
   under the default label position. Keep flow ends at least 12px long, so the arrowhead has room.
 
@@ -156,11 +158,11 @@ Place all boxes first, then route.
   `from` and `to` boxes and passes through no box; boxes do not overlap; on level 1 each strat/tact/oper/supp box has its
   centre inside a band of its kind; two flows never share a line for more than 4px.
 - **The budget** counts, in level 1's default view (hidden elements left out): boxes, the scope, bands, flows, non-empty labels,
-  and `sub` and `mono` lines. Crossings are counted in the same view.
+  and `sub` and `mono` lines. Crossings are counted in the same view; one that a hidden flow makes is a `NOTE`.
 - **Text widths are estimates**: 6.2px per character of an 11.5px label, scaled by font size; mono 6.3px; 14px per line. A
   warning about a label or a box name is a guess at the rendering: the screenshot decides.
-- **Citations** are checked in the repository above the model that holds `meta.service`; without one, a `NOTE` says they
-  were not checked. A path starting with `/` is taken from the repository root; any other path is looked up among the
+- **Citations** are checked in the repository above the model that holds `meta.service`, or in `$FAD_REPO` when the model
+  lies outside the repository; without one, a `WARN` says they were not checked. A path starting with `/` is taken from the repository root; any other path is looked up among the
   service's own files first, then shared packages and other services.
 - **A level-1 function with no outgoing or no incoming flow** is a `NOTE` (planned flows and functions not counted): find in
   the code who uses its result or what feeds it before calling it an open end (step 7 of the skill).

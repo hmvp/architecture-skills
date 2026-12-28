@@ -12,6 +12,35 @@ one of those diagrams.
 The worked example now is `examples/greenhouse`, a sample service in this
 repository, drawn by following the skill.
 
+### Two runs on a Rust workspace
+
+Two fresh agents drew parts of a Rust workspace that the skill had not seen:
+a VR game (47 files, no README or glossary, only doc comments) and a library
+crate that finds a headset's place in a building. Both pages came out with 0
+errors, at most two crossings in the default view and every citation read
+against the code. Both agents named `cites.py` and "verify every sentence"
+as the most useful part: one found four false claims in its own text with
+them. What both ran into:
+
+- **The model lay outside the repository**, as the test asked, and the
+  citations went unchecked: only a note said so. Both built a stand-in
+  repository; with symlinks in it `cites.py` crashed.
+- **The budget named only settings and build-time elements to fold.** Both
+  were about twenty elements over and got under 65 by merging: two
+  functions, two external products, and the game's rooms into one function
+  decomposed on level 2.
+- **Neither fitted the table of kinds.** The library ran a pipeline on a
+  thread of its own and was drawn as a controller; the Library row would
+  have given a box per module. The game had no row.
+- **One party on both sides.** The game calling the library, and the player
+  with a headset, each give input to several functions and take output from
+  another.
+- **A level-2 context box that both gives and takes** cannot sit on two
+  sides.
+- **The page shot could not be read**: 1800×7000 is scaled down when an
+  agent views it.
+- **Crossings in the hidden view** counted as warnings (the library's six).
+
 ## Testing a change
 
 1. `just check`: the worked example must stay at 0 errors, with its
@@ -22,7 +51,10 @@ repository, drawn by following the skill.
    whenever the template or the checker's geometry changed. `shoot.py` needs
    a headless Chromium (see its docstring); where its libraries or fonts are
    not installed system-wide, set `LD_LIBRARY_PATH` and `FONTCONFIG_FILE`
-   before you call it.
+   before you call it. Without root, `npx playwright install
+   chromium-headless-shell` gives the browser, and the libraries and fonts
+   it misses can be unpacked from their packages into a directory of your
+   own (`dnf download`, `rpm2archive`).
 3. **A change to how a diagram is drawn**: have a fresh agent, on a cheaper
    model than you would use yourself, draw a service with only the skill as
    instruction: `examples/greenhouse` again, or better a service it has not
@@ -109,6 +141,21 @@ repository, drawn by following the skill.
   a model names the reading guide by skill and file, and the checker finds
   the cited code through `meta.service`.
 
+- **A model outside the repository names it with `FAD_REPO`**, and
+  unchecked citations are a warning. Two runs with the output elsewhere
+  both had to fake a repository to get their citations checked.
+- **Over budget, draw fewer boxes**: merge functions or external products,
+  or move siblings to level 2. Both runs did so unasked, each in its own
+  way.
+- **The page is shot in parts** of one window each, so that an agent can
+  read the tables.
+- **A crossing a hidden flow makes is a note.**
+- **Without a browser the checker's estimates stand in**, every warning is
+  fixed, and the report says the figures were not looked at. The browser is
+  the skill's one dependency beyond Python, and a box without root needed
+  some twenty-five packages unpacked by hand to run it. No run has drawn
+  without screenshots yet.
+
 ## Open work
 
 1. **The checker has no tests of its own**; the worked example is its only
@@ -124,5 +171,18 @@ repository, drawn by following the skill.
    conventions give.
 5. **A bare `:NN`** after a path that was cited without a line is not
    checked.
-6. **Checker noise.** A crossing between two hidden flows is a warning like
-   any other, and the notes for a badge on a short flow add up.
+6. **Checker noise.** The notes for a badge on a short flow add up: about
+   twenty in one run, all on the 120px flows between an external product
+   and a function that the grid itself gives.
+7. **What a supportive function gives the outside.** A game's picture, sound
+   and haptics leave through the mechanism every function runs on. One run
+   drew that as a flow from the supportive box, against "no arrows".
+8. **A trigger against the two-crossing limit.** One run left a trigger out
+   to stay at two crossings, and its scenario then lit a broken path.
+9. **Which copy makes a function `spread`.** One run counted rules an
+   example program had copied, and three functions became `spread` for it;
+   whether a repeated constant is a default or a copied rule was a guess.
+10. **A testing aid that ships.** `sim` hides what runs only in simulation
+    or tests; checkboxes that solve a puzzle are live in every run.
+11. **Placing the hubs.** The layout rules are local. One run spent a third
+    of its time on where to put the functions most flows touch.

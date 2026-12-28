@@ -24,7 +24,8 @@ def main(argv):
     model = json.loads(Path(argv[1]).read_text(encoding="utf8"))
     root, repo, files = check.service_files(argv[1], str(model.get("meta", {}).get("service", "")))
     if root is None or repo is None:
-        print("cites: no repository above the model holds the service directory (meta.service, a path from the repository root)", file=sys.stderr)
+        print("cites: no repository above the model holds the service directory (meta.service, a path from the repository root). "
+              "For a model outside the repository, set FAD_REPO to the repository's directory", file=sys.stderr)
         return 1
     parts = {k: model.get(k) for k in ("details", "code", "scenarios", "openEnds", "tables")}
     count = 0

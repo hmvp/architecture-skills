@@ -481,8 +481,10 @@ def check_geometry(model, rep):
             for b in flows[i + 1:]:
                 pts = crossings(a["pts"], b["pts"])
                 if pts:
-                    rep.warn(title, f"flows {a['id']} and {b['id']} cross at {' '.join(fmt_pt(q) for q in pts)}")
-                    if not is_hidden(a, hidden) and not is_hidden(b, hidden):
+                    shown = not is_hidden(a, hidden) and not is_hidden(b, hidden)
+                    say = rep.warn if shown else rep.note
+                    say(title, f"flows {a['id']} and {b['id']} cross at {' '.join(fmt_pt(q) for q in pts)}" + ("" if shown else " (outside the default view)"))
+                    if shown:
                         default_crossings += len(pts)
         if key == "l1" and default_crossings > 2:
             rep.warn(title, f"{default_crossings} crossings in the default view (more than 2)")
@@ -809,13 +811,15 @@ def strings(o):
 def service_files(model_path, service):
     """(service directory, repository directory, the repository's files by name).
 
-    Walks up from the model to the first repository (a directory with .git) that holds the
-    service directory: `meta.service` is its path from the repository root, "." when the
-    repository is the service. (None, None, {}) when there is none above the model.
+    The repository is $FAD_REPO when set, for a model kept outside it; else the first
+    directory with .git above the model. It must hold the service directory: `meta.service`
+    is its path from the repository root, "." when the repository is the service.
+    (None, None, {}) when it does not.
     """
-    for up in Path(model_path).resolve().parents:
-        root = (up / service).resolve() if service else None
-        if root is not None and root.is_dir() and (up / ".git").exists():
+    named = os.environ.get("FAD_REPO")
+    for up in [Path(named).resolve()] if named else Path(model_path).resolve().parents:
+        root = up / service if service else None
+        if root is not None and root.is_dir() and (named or (up / ".git").exists()):
             found: dict[str, list[Path]] = {}
             for top in dict.fromkeys((root, up)):  # a shared package or another service may be cited too
                 for dirpath, dirs, names in os.walk(top):
@@ -858,8 +862,9 @@ def check_citations(model, rep, model_path):
     meta = model.get("meta") if isinstance(model.get("meta"), dict) else {}
     root, repo, files = service_files(model_path, str(meta.get("service", "")))
     if root is None or repo is None:
-        rep.note("citations", f"no repository above the model holds the service directory {meta.get('service')!r} "
-                 "(meta.service is its path from the repository root): the file:line citations were not checked")
+        rep.warn("citations", f"no repository above the model holds the service directory {meta.get('service')!r} "
+                 "(meta.service is its path from the repository root): the file:line citations were not checked. "
+                 "For a model outside the repository, set FAD_REPO to the repository's directory")
         return
     seen = set()
     for text in strings({k: model.get(k) for k in ("details", "code", "scenarios", "openEnds", "tables")}):
