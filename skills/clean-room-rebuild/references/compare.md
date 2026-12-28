@@ -33,7 +33,15 @@ and in total:
   write a probe that dumps what the feature gives for every input it knows
   (every key and what it resolves to, every value it renders) on both
   sides, and diff the two dumps. Every difference is then either a choice
-  the spec made or a defect on one side.
+  the spec made or a defect on one side. Build each side on its own: a
+  build directory shared between the two can link the other side's code
+  without a word.
+- A dump shows the surface it prints. One of what consumers get, identical
+  on both sides, proves the samples are still served; whether the spec
+  simplified shows in the surfaces it changed (the input's keys, the error
+  cases, the interface), so list those side by side.
+- What the removal took out of shared code and the rebuild did not bring
+  back is a gain of the removal: name it in the table as that.
 - A check that cannot be run where you work (no browser, no database with
   real data) is named in the verdict, with what stood in for it and what
   the real check needs.

@@ -111,6 +111,45 @@ What these runs changed:
 - **Not every check can run everywhere.** No browser was at hand for a
   visual comparison; the verdict has to say so.
 
+### A full run on a feature nobody remembered
+
+A fresh agent on a stronger model ran all nine steps on another repository:
+a game's "props", things described in 88 hand-written data files, read by a
+library module and used from about twenty files of the game. The questions
+went to the user through a relay.
+
+- **The opening question got "I don't know, it was probably needed but
+  claude wrote it all."** The history named the user as the author of every
+  commit; a co-author trailer was the only sign of who wrote it. The agent
+  took the intent from the message of the introducing commit, marked it as
+  an assumption and put it to the user with the spec, who let it stand.
+- **It stopped three times and asked two choices** (the files' format, the
+  scope), both taken as picked. "Who decides what" held from the start.
+- **The feature was not overgrown.** The rebuild served every sample, cut
+  four of twenty keys, turned three silent errors into loud ones, and was
+  about 65 non-test lines larger. Most of the feature's size was the data
+  files and a model reader, which the intent needs. The agent knew what
+  would go after step 4, and nothing made it say how little that was before
+  the rebuild was paid for.
+- **The spec changed the format of the input files.** A clean-room agent
+  migrating them would have read the old format, so the orchestrator
+  converted them on the removal branch.
+- **The history under the removal commit named the design** in a dozen
+  commit subjects. The agent gave the clean room a branch with the
+  removal's tree as one commit without parents.
+- **The fresh agent found three mistakes in the spec**: an example that
+  broke its own rule, an error rule that needed a change outside the scope,
+  and a wrong fact.
+- **A dump of what consumers measure, for all 88 props on both sides**, was
+  the check that the samples were served. It was identical by design, and
+  `compare.md` read that as "the spec did not simplify": the changes were
+  in the input format and the error cases, which that dump does not show.
+- **The interface came back almost the same.** The fresh agent read the
+  consumers' calls, as the brief allows, and every method had a consumer.
+- **Two renames on the interface went undecided by the letter**: visible to
+  a consumer, but that consumer was code the same branch changed, by the
+  user's choice of scope. The agent decided them itself.
+
 ## Testing a change
 
 There is no script to run yet. A change to the skill is tested by a run:
@@ -174,13 +213,23 @@ There is no script to run yet. A change to the skill is tested by a run:
   request that usually follows, in a file of its own so that a run reads
   it only after the verdict.
 
+- **Without anyone who knows, the intent is an assumption from the
+  artefacts**, confirmed first in the spec's message. One run went so, on
+  code an agent had written; the user let the assumption stand.
+- **The spec's message says what the rebuild can gain**, and offers to stop
+  when that is little. One full rebuild was spent on a feature that turned
+  out to need nearly all it had.
+- **Input files whose format changes are converted in the removal**, and
+  the clean room works on a branch without history.
+- **A name in code the change itself edits is not a visible change**, once
+  the user has put that consumer in scope.
+
 ## Open work
 
-1. **The decision rule is half tested.** "Who decides what" was written
-   from the runs' logs. One run followed it from the spec on and did not
-   stop again before the verdict; none has followed it from the start. The
-   risk to watch: an agent deciding something the user would have wanted
-   to see.
+1. **The decision rule has one run from the start.** It stopped three
+   times with two choices. The user picked the agent's option each time
+   and had no memory of the feature, so the risk is still untested: an
+   agent deciding something the user would have wanted to see.
 2. **The clean room is hard to keep clean.** In every run the fresh agent's
    starting context showed something of the old or an earlier design. The
    brief asks to check and report it; a real fix needs a session started
@@ -192,6 +241,14 @@ There is no script to run yet. A change to the skill is tested by a run:
    agreed, a script should measure it from the removal commit and the
    rebuild branch, taking the way each language marks its tests.
 5. **When an as-is spec is the right one.** There is no run of that case.
-6. **No one to ask.** Step 2 assumes someone can answer. For an orphaned
-   feature the skill has no answer yet beyond reporting the guess and its
-   evidence; the one run that met this was dropped.
+6. **An assumed intent is unchecked.** With no one to ask, the intent comes
+   from the artefacts, and the first runs showed that the artefacts can
+   give a plausible intent that is not the one the feature was built for.
+   Nothing in the comparison tells the two apart.
+7. **Whether the offer to stop works.** It was written after the run that
+   would have needed it.
+8. **A clean room that reads the consumers gives the old interface back.**
+   When every consumer is in scope, the spec could describe what consumers
+   need and leave their calls unread; no run has tried it.
+9. **One full example per sample does not scale.** The run had fourteen
+   samples and gave one description per sample and one line per rule.

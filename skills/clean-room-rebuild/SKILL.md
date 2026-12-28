@@ -51,7 +51,10 @@ The user is asked **three times**: the opening question (step 2), the spec
 (step 5) and the verdict (step 9). Everything else you decide, and list.
 
 A **visible** change is one that changes what a consumer or producer sees:
-names, fields, input keys, URLs, behaviour.
+names, fields, input keys, URLs, behaviour. Once the user has put a consumer
+in scope, to change in the same branch, a new name in the code that consumer
+calls is review material and yours to decide; what people or other systems
+keep (a file format, a URL, a saved key) stays visible.
 
 - **Put to the user** only: visible changes, the scope, and a cut that
   leads to significant changes in several places. Each as whole options
@@ -73,8 +76,9 @@ names, fields, input keys, URLs, behaviour.
 
 Read the feature's code, its tests, its docs and whatever produces its input
 (config writers, generators, other services that write the extensions or
-fields it reads). Leave the git history for step 2, apart from the names of
-the people who wrote the feature.
+fields it reads, people who write its files by hand). Leave the git history
+for step 2, apart from the names of the people who wrote the feature; a
+co-author trailer names a writer too.
 
 First write down **where the feature ends**: which files it owns, which
 parts of shared files, and why. Input that a producer writes and only this
@@ -84,8 +88,8 @@ case, and every key that others store (a URL parameter, a saved link), with
 the `file:line` that implements it. Mark code that can never run.
 
 Estimate the size from the feature's own files: non-test lines and test
-lines, generated files apart. The exact figure comes from the removal in
-step 6.
+lines, with generated files and hand-written input files each on a line of
+their own. The exact figure comes from the removal in step 6.
 
 Start a running list of **defects** in the old code, each with how to
 reproduce it, and add to it in every later step; it goes into the
@@ -133,6 +137,12 @@ which it drops; when the samples cover only one shape of the intent, say
 
 When the answer moves the feature's boundary (it is about the data, not the
 lookup built on it), go back and redraw step 1's.
+
+When nobody can say what the feature was for (the builders are gone, or an
+agent wrote it), take the intent from the artefacts: the message of the
+commit that introduced the feature states a goal more often than its code
+does. Mark the sentence as an assumption, and put it first in step 5's
+message, for the user to confirm or correct.
 
 Ask the user again here only when the artefacts contradict the answer, or
 show that the whole intent is already served elsewhere. Otherwise the
@@ -208,7 +218,10 @@ and fix each one that applies.
 Give the user one message: the intent sentence, the samples with what you
 decided for each, the design in a few lines, the choices that are theirs
 (see "Who decides what"; scope is always one), and the list of what you
-decided.
+decided. Say what the rebuild can gain: how many of the surface items go, and
+how much of the feature's size the intent needs anyway. When little goes,
+say so and offer to stop here, with the defects found so far as the result:
+steps 6 to 9 cost a full rebuild.
 
 Done when no smell applies, and the user has answered the choices put to
 them and said go.
@@ -222,7 +235,9 @@ Then look at what is left for generality that existed only for the feature
 nothing else uses) and remove it in the same pass. Edit a record such as an
 ADR only where it would now tell a reader something false. A producer whose
 output only the feature read stays when the spec makes it the rebuild's
-input.
+input. Input files that stay but whose format the spec changes, you convert
+to the new format here, with a script: the clean-room agent then never sees
+the old one.
 
 The checks pass, apart from failures whose only cause is a consumer calling
 the removed code; a consumer in the same package as the feature fails to
@@ -236,14 +251,21 @@ rebuild has to satisfy are the exception: the agent reads their calls, and
 the clean room then covers the feature's internals, not its interface.
 
 Name the removal branch and commit after the feature, not after its design:
-the clean-room agent may see both.
+the clean-room agent may see both. The commits under the removal still name
+the design, so give the clean room a branch that holds the removal's tree as
+one commit without parents.
+
+Take the old side's dump for the comparison now (see `compare.md`), from a
+checkout of the commit before the removal, while you know what the feature
+gave.
 
 Measure the feature as the removal's diff in non-test lines, test fixtures
 counted as test. This is the figure the comparison uses.
 
 Done when a search for the feature's own names (files, scripts, types,
-extensions) finds nothing inside the scope, every failing check is traced
-to a consumer's call, and the out-of-scope places are listed.
+extensions) finds nothing inside the scope but the consumers' calls and the
+input the spec keeps, every failing check is traced to a consumer's call,
+and the out-of-scope places are listed.
 
 ### 7. Rebuild in the clean room
 

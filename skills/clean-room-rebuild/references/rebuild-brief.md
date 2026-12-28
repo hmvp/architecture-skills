@@ -11,7 +11,10 @@ commit subjects. Any of these can name the old design, and some are fixed
 when the session begins, so editing them later does not change what a new
 agent gets. Before step 7, look at what a fresh agent would be shown. Use
 an agent that starts without such notes where the tool has one, and a
-checkout whose branch and recent commits say nothing of the design. What
+checkout whose branch and commits say nothing of the design: the branch
+without history from step 6. A build directory shared with the old code, a
+generated file that lists the old modules and another copy of the repository
+on the same machine are old refs too. What
 you cannot keep out, ask the agent to list, and report in the comparison as
 a limit on how independent the rebuild is.
 
@@ -28,7 +31,8 @@ a limit on how independent the rebuild is.
 - `<consumers to satisfy>`: the consumers whose calls the rebuild must make
   work again, and the failing checks the removal recorded for them. The
   agent reads these; the clean room then covers the internals only.
-- `<checks>`: the command that must pass, and how to run one test.
+- `<checks>`: the command that must pass, how to run one test, and what the
+  build needs in this environment.
 - `<in scope>`: the packages and paths the spec's scope puts in, with how
   each lands (same branch or not).
 - `<out of scope>`: the areas the scope leaves out or defers.

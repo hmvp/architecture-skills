@@ -100,3 +100,7 @@ is gone for every sample, not only for the one that did not need it.
 - A rule that repeats one the platform already has.
 - **A fact without a source in code or config.** It reads as true and is
   built on; check it before the spec leaves your hands.
+- **An example that breaks its own rule.** Run each example's numbers
+  through the rule it stands under.
+- **An error rule the scope cannot meet.** A rule that needs a change in
+  code the scope leaves out is a choice for the user or a follow-up.
