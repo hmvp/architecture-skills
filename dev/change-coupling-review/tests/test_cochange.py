@@ -247,6 +247,94 @@ class CochangeTest(unittest.TestCase):
         self.assertIn("Bump the base image", newest)
         self.assertNotIn("Fifth shared change", newest)
 
+    def test_locality_counts_how_far_each_commit_reached(self):
+        found = self.mine()["locality"]
+        # Thirteen kept commits; "api alone" and the rename stayed in one file.
+        self.assertEqual((found["commits"], found["in_file"], found["in_group"]), (13, 2, 2))
+        self.assertEqual(found["beyond_is"], "group")
+        files = {row["file"]: row for row in found["files"]}
+        x = files["api/x.py"]
+        self.assertEqual((x["commits"], x["in_file"], x["beyond"], x["recent"]), (7, 1, 6, 0))
+        self.assertEqual(x["reached"], [["store", 6]])
+        docker = files["one/Dockerfile"]
+        self.assertEqual((docker["beyond"], docker["recent"], len(docker["reached"])), (5, 4, 2))
+        groups = {row["group"]: row for row in found["groups"]}
+        self.assertEqual((groups["api"]["commits"], groups["api"]["in_group"], groups["api"]["groups_mean"]), (7, 1, 1.9))
+        self.assertIn("Of the 13 kept commits that touch code: 15% in file, 15% in dir, 15% in group.", run(self.repo, "mine"))
+
+    def test_a_test_or_a_document_is_no_reach(self):
+        self.repo.commit("Test the api", "api/x.py", "tests/test_x.py", "docs/api.md")
+        try:
+            found = self.mine()["locality"]
+        finally:
+            self.repo.git("reset", "-q", "--hard", "HEAD~1")
+            self.repo.tick -= 1
+        files = {row["file"]: row for row in found["files"]}
+        self.assertEqual((files["api/x.py"]["commits"], files["api/x.py"]["in_file"]), (8, 2))
+        self.assertNotIn("tests/test_x.py", files)
+
+    def test_in_a_run_with_one_group_beyond_means_beyond_the_file(self):
+        rules = Path(self.tmp.name) / "one.txt"
+        rules.write_text("* all\n")
+        try:
+            found = self.mine("--groups", str(rules))["locality"]
+        finally:
+            rules.unlink()
+        self.assertEqual((found["beyond_is"], found["in_group"]), ("file", 13))
+        x = {row["file"]: row for row in found["files"]}["api/x.py"]
+        self.assertEqual((x["beyond"], x["reached"]), (6, [["store/z.py", 6]]))
+
+    def test_rows_lists_the_files_whose_commits_reached_beyond(self):
+        out = Path(self.tmp.name) / "local.json"
+        try:
+            run(self.repo, "mine", "--json", str(out), "--depth", "1")
+            listed = subprocess.run(
+                [sys.executable, str(SCRIPT), "rows", "--from", str(out)],
+                check=True, capture_output=True, text=True, env=ENV, cwd="/",
+            ).stdout
+        finally:
+            out.unlink(missing_ok=True)
+        local = listed[listed.index("## Locality"):]
+        # A file whose reach is a pair listed above names that row, and its commits are not repeated.
+        self.assertRegex(local, r"L\d  api/x.py  \(is H\d\)")
+        self.assertIn("7 commits: 14% in file, 14% in dir, 14% in group; 6 beyond, 0 recent", local)
+        self.assertRegex(local, r"reached: store \(6\)\n    most of its reach is the tie of G1\n")
+        self.assertNotIn("Fifth shared change", local)
+        self.assertRegex(local, r"L\d  one/Dockerfile.*\n.*\n.*\n    most of its reach is the tie of GC1\n")
+
+    def test_a_locality_row_with_no_row_for_its_reach_lists_its_commits(self):
+        out = Path(self.tmp.name) / "loose.json"
+        try:
+            # Too few shared commits asked for a pair: no row names the tie of x and z.
+            run(self.repo, "mine", "--json", str(out), "--depth", "1", "--min-shared", "7")
+            listed = subprocess.run(
+                [sys.executable, str(SCRIPT), "rows", "--from", str(out)],
+                check=True, capture_output=True, text=True, env=ENV, cwd="/",
+            ).stdout
+        finally:
+            out.unlink(missing_ok=True)
+        local = listed[listed.index("## Locality"):]
+        self.assertNotIn("the tie of", local)
+        self.assertRegex(local, r"Fifth shared change\n\s+-> store\n")
+
+
+    def test_in_a_run_with_one_group_a_locality_row_names_the_pair_of_files(self):
+        out = Path(self.tmp.name) / "flat.json"
+        rules = Path(self.tmp.name) / "flat.txt"
+        rules.write_text("* all\n")
+        try:
+            run(self.repo, "mine", "--json", str(out), "--groups", str(rules))
+            listed = subprocess.run(
+                [sys.executable, str(SCRIPT), "rows", "--from", str(out)],
+                check=True, capture_output=True, text=True, env=ENV, cwd="/",
+            ).stdout
+        finally:
+            out.unlink(missing_ok=True)
+            rules.unlink()
+        local = listed[listed.index("## Locality"):]
+        self.assertRegex(local, r"reached: store/z.py \(6\)\n    most of its reach is the tie of P1\n")
+        self.assertRegex(local, r"reached: t\w+/Dockerfile \(5\), t\w+/Dockerfile \(5\)\n    most of its reach is the tie of FC1\n")
+
 
 if __name__ == "__main__":
     unittest.main()

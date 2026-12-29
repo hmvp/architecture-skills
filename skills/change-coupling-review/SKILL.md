@@ -4,9 +4,9 @@ description: >-
   Change coupling review: mine a repository's git history for files and
   modules that keep changing together and for hotspots, read the commits
   behind each, and judge what it says about where the boundaries are. Use
-  when asked what changes together, for change coupling or hotspots, whether
-  the history shows a boundary in the wrong place, or to rank refactoring
-  candidates by what they have cost so far.
+  when asked what changes together, for change coupling or hotspots, how
+  local changes have been, whether the history shows a boundary in the wrong
+  place, or to rank refactoring candidates by what they have cost so far.
 ---
 
 # Change coupling review
@@ -60,6 +60,14 @@ lists every commit behind one row; A and B are files, directories or groups.
 - **Hotspot**: a file with many commits and many lines. Where effort goes;
   how often a file changes predicts defects better than its size does
   [Graves00; Nagappan05].
+- **Locality**: how far a change reaches, which is what else had to change
+  with it. It is counted over **code**: the counted files with no `[test]`,
+  `[doc]` or `[generated]` mark.
+- **in file**, **in dir**, **in group**: the share of a unit's commits whose
+  code is one file, lies in one directory, lies in one group. A unit is a
+  file, a group or the whole run.
+- **beyond**: a file's commits that also touched code in another group. In a
+  run with one group: in another file.
 
 ## Steps
 
@@ -132,9 +140,10 @@ Done when every run is written with `--json`, and no code run has a
 ### 4. List the rows to judge
 
 `rows --from <run>.json` prints a run's rows: its clusters, the first ten
-of each pair table and the first ten hotspots, each with a name (`FC2`,
-`G1`, `P4`, `W3`, `H3`) and the subjects of its newest commits. Write each
-listing to the output directory. A name is the run's: in your notes a row
+of each pair table, the first ten hotspots and the first ten files of the
+locality table, each with a name (`FC2`, `G1`, `P4`, `W3`, `H3`, `L2`) and
+the subjects of its newest commits. Write each listing to the output
+directory. A name is the run's: in your notes a row
 is `<run>:<name>`.
 
 - From the everything run: the file clusters only.
@@ -142,8 +151,12 @@ is `<run>:<name>`.
 
 Two rows are one row when they name the same two files, when a cluster
 contains both files of a pair, or when one is a pair of groups and the
-other a pair of files that the first lists as touched most often. Keep one line per row in `rows.md`: its name, its run,
-and later its verdict. No row leaves the list without a verdict.
+other a pair of files that the first lists as touched most often. A
+locality row that says "most of its reach is the tie of `G9`" is one row
+with `G9`: note its file beside that row, as a place where the tie shows.
+The other locality rows are judged in step 7; `(is H2)` on one says its
+file is that hotspot. Keep one line per row in
+`rows.md`: its name, its run, and later its verdict. No row leaves the list without a verdict.
 
 ### 5. Judge each pair and cluster
 
@@ -152,7 +165,9 @@ pairs in three or more groups (in a run with one group: pairs of ten or
 more files); the listing marks it `[broad]`. For the first five rows of
 "Commits behind many of the file pairs", read the subject and `git show
 --stat <commit>`, and write down what each changed that so many files
-share, and whether it was a sweep.
+share, and whether it was a sweep. Where the script notes that more than a
+fifth of the kept commits are broad, the groups are so fine that the mark
+says little: skip this, and settle no row of that run by it.
 
 **Then a first pass over every row, from the subjects in the listing.**
 Finish the sentence "Both change when ...", in the domain's or the
@@ -189,6 +204,24 @@ per run at most; an open row beyond ten is reported as not judged. Per row:
    name (an import, a call, a type, a path) and for a string both contain.
    One uses the other, or neither does: the verdict table asks.
 4. **Give the verdict**, with the commits you read.
+5. **For a candidate: what tells you?** Take the kind of change most of
+   the shared commits made, and suppose the next one is made on the side
+   where the decision is taken, and the other side is forgotten. Where
+   either side may lead, answer for both ways. Name what reports it, from
+   the code and the checks the project runs (its build, what its CI or
+   its own check command runs, its tests). You run nothing. Give the
+   first answer that holds, and one per part where the parts of a tie
+   differ:
+
+   | Answer | It is this when | Name |
+   |---|---|---|
+   | `none needed` | the other side stays right without an edit | |
+   | `compiler` | the build fails, or a type checker the project runs | the type or the name both sides use |
+   | `check` | another check the project runs fails: a file generated again and compared, a schema, a snapshot, a lint rule | the check |
+   | `test` | a test runs both sides or compares them | the test; it was not seen to fail |
+   | `run time` | the program stops or reports an error at start-up or at first use | where |
+   | `nothing` | the program goes on with a wrong result | where you looked |
+   | `not looked` | you did not look | |
 
 | Verdict | It is this when | What follows |
 |---|---|---|
@@ -214,10 +247,21 @@ names which:
 - the code is organised another way on purpose (by technology, by team) and
   the team wants that kept.
 
-Done when every row of `rows.md` has its sentence "Both change when ..."
+**What tells you** changes the remedy, not the verdict. Where the answer
+is `nothing` and the tie is still live, the cheapest candidate is something
+that tells: a shared type or constant, generation, a test that compares the
+two. Put that before any move of code. It is an argument: a tie the tools
+report reminds whoever changes one side, a silent one does not. Interface
+checking by a compiler lowered interface defects in new code, and failures
+went with files that change together more than with files that import each
+other [PrecheltTichy98; Cataldo09]. No study compares a reported tie with a
+silent one, so the report gives the answer as what you found, not as a cost.
+
+Done when every pair and cluster of `rows.md` has its sentence "Both change when ..."
 and a verdict, a mark that it joins a row, or a mark that it was left or not
 judged; every verdict says whether it rests on subjects or on hunks; and
-every candidate names the commits whose hunks you read.
+every candidate names the commits whose hunks you read and has its answer
+to "What tells you?" with what the table asks to name.
 
 ### 6. Judge each hotspot
 
@@ -244,13 +288,63 @@ A test file is judged like any other, with the code it tests as its reason.
 Done when every hotspot of step 4 has a verdict and its reasons, each with
 the commits of the listing counted under it, or is reported as not judged.
 
-### 7. Rank and report
+### 7. Say how local the changes were
+
+Locality belongs to a change, not to code: the measures with a precedent
+count what a change touched, or the share of changes that stayed in one
+component [EppingLott94; Bouwers11]. So the script counts it over the kept
+commits, and **Locality** in a run's output gives the three shares for the
+run, per group and per file. They follow what one change is (step 1): with
+`--issue` or `--merges` a change is wider.
+
+1. **Copy the figures**, from the code run of each grain: the line "Of the
+   N kept commits that touch code ..." and the table by group. Say with
+   each what its groups are: two grains answer two questions ("60% stayed
+   in one crate; inside the largest crate, 27% stayed in one of its
+   parts").
+2. **Judge the locality rows** (`L1` ...) that are rows of their own after
+   step 4: those whose reach no pair or cluster names. The highest
+   `recent` first, five per run at most; the rest are reported as not
+   judged. The listing gives a row's newest commits that reached beyond,
+   each with what it reached. Sort them by what was reached and why; where
+   the subjects do not say why, read the hunks of two commits on both
+   sides (`git show <commit> -- <file> <what it reached>`). For a row
+   marked `(is H2)`, start from the reasons you sorted for that hotspot:
+   where they explain the reach, the row is one row with `H2` and gets no
+   second verdict. Else the first line that holds:
+
+   | The commits show | Verdict |
+   |---|---|
+   | the reach comes with commits marked `[broad]`, in a run where the mark counts (step 5) | `common cause`, or `noise` for sweeps; nothing more to read |
+   | the others changed because what this file offers changed | `unstable interface` |
+   | this file changed because a thing was added that it lists or sets up | `registry` or `wiring`, as in steps 5 and 6 |
+   | this file changed because something it uses changed | `follows others` |
+   | each reach has its own reason, in another part of the file | `several reasons` |
+   | one file or group takes most of the reach after all | judge that pair by step 5 |
+
+   A row that becomes a candidate gets its answer to "What tells you?", as
+   in step 5.
+
+Changes that touch more files or subsystems fail more often, but that is
+correlation, and a wide change is also a large one [MockusWeiss00;
+Kamei13]. No source gives a share that is good or bad, and experiments on
+whether more modular code is cheaper to change disagree [Daly94;
+Ramasubbu12; Arisholm01]. So the figures say where past changes reached,
+and no row is a candidate for its share alone.
+
+Done when the report has the figures of every code run, and every locality
+row has a verdict, is noted beside the row that names its tie, or is
+reported as not judged.
+
+### 8. Rank and report
 
 Rank the candidates by `recent`: the shared commits of a pair, the commits
-of a hotspot, among the newest third. Take the number from the narrowest
-row that names the tie: the file pair before the pair of groups. Pairs and
-hotspots are two lists. A candidate with none ranks last however high its
-degree.
+of a hotspot, the `recent` of a locality row, among the newest third. Take
+the number from the narrowest row that names the tie: the file pair before
+the pair of groups. Pairs and hotspots are two lists; a locality row goes
+in the list of the table its verdict came from. A candidate with none ranks
+last however high its degree. Of two with the same `recent`, the one whose
+answer to "What tells you?" is `nothing` comes first.
 
 The report, as `report.md` in the output directory:
 
@@ -258,19 +352,29 @@ The report, as `report.md` in the output directory:
    reason. The `CAUTION` lines that stand.
 2. The candidates, ranked:
 
-   | Row | shared, recent, degree | Both change when | Verdict | What would move or change | Commits read |
-   |---|---|---|---|---|---|
+   | Row | Counts | Both change when | Verdict | What tells you | What would move or change | Commits read |
+   |---|---|---|---|---|---|---|
 
+   Counts: a pair's shared, recent and degree; a cluster's, as its line in
+   the listing gives them; a hotspot's commits and recent; a locality
+   row's beyond and recent. "What tells you" stays empty for a hotspot.
 3. The rows with no finding, in the same table, verdict and one line each;
    then the rows left or not judged, by name.
-4. What this history cannot show, as far as it applies here: a file that
+4. How local the changes were: the figures of step 7 per code run, under
+   these three sentences: "These shares describe the commits of this
+   period, not the code. No level of them is known to be good or bad, and
+   they follow what the team puts into one commit. Nothing shows that
+   raising them lowers defects or effort."
+5. What this history cannot show, as far as it applies here: a file that
    was split or written anew has no history before that commit; a change
    made in two commits, or in two repositories, is not seen as one; code
    that never changes shows no coupling, whatever it depends on; a pair
-   below the thresholds is not listed.
+   below the thresholds is not listed; a commit that changes two functions
+   of one file counts as in file.
 
 Say for each candidate what it rests on: the counts, commits you read, or
-the code as it is now. Propose no patch: the review ends at candidates.
+the code as it is now. "What tells you" is what you found by reading:
+nothing was run. Propose no patch: the review ends at candidates.
 
 ## With a functional architecture diagram
 
@@ -297,3 +401,28 @@ what the commits keep changing.
 - **Kouroshfar15**: Kouroshfar et al., *A Study on the Role of Software
   Architecture in the Evolution and Quality of Software*, MSR 2015.
   <https://doi.org/10.1109/MSR.2015.30>
+- **EppingLott94**: Epping, Lott, *Does Software Design Complexity Affect
+  Maintenance Effort?*, 19th Software Engineering Workshop, NASA GSFC, 1994.
+  <https://ntrs.nasa.gov/api/citations/19950024830/downloads/19950024830.pdf>
+- **Bouwers11**: Bouwers, van Deursen, Visser, *Quantifying the
+  Encapsulation of Implemented Software Architectures*, TU Delft report
+  TUD-SERG-2011-031-a (ICSME 2014: <https://doi.org/10.1109/ICSME.2014.43>).
+- **MockusWeiss00**: Mockus, Weiss, *Predicting Risk of Software Changes*,
+  Bell Labs Technical Journal 2000. <https://doi.org/10.1002/bltj.2229>
+- **Kamei13**: Kamei et al., *A Large-Scale Empirical Study of Just-in-Time
+  Quality Assurance*, TSE 2013. <https://doi.org/10.1109/TSE.2012.70>
+- **Daly94**: Daly, Brooks, Miller, Roper, Wood, *An External Replication of
+  a Korson Experiment*, ICSM 1994.
+  <https://doi.org/10.1109/ICSM.1994.336790>
+- **Ramasubbu12**: Ramasubbu, Kemerer, Hong, *Structural Complexity and
+  Programmer Team Strategy: An Experimental Test*, TSE 2012.
+  <https://doi.org/10.1109/TSE.2011.88>
+- **Arisholm01**: Arisholm, Sjøberg, Jørgensen, *Assessing the Changeability
+  of two Object-Oriented Design Alternatives*, Empirical Software
+  Engineering 2001. <https://doi.org/10.1023/A:1011439416657>
+- **PrecheltTichy98**: Prechelt, Tichy, *A Controlled Experiment to Assess
+  the Benefits of Procedure Argument Type Checking*, TSE 1998.
+  <https://doi.org/10.1109/32.677186>
+- **Cataldo09**: Cataldo, Mockus, Roberts, Herbsleb, *Software Dependencies,
+  Work Dependencies, and Their Impact on Failures*, TSE 2009.
+  <https://doi.org/10.1109/TSE.2009.42>

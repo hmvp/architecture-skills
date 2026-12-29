@@ -335,6 +335,66 @@ def suffix_of(path: str) -> str:
     return "." + name.rsplit(".", 1)[1] if "." in name[1:] else name
 
 
+def locality(history: History) -> dict:
+    """How far each kept commit reached, counted over code: files that are no test, document or generated file.
+
+    A commit is `in_file` when it touches one code file, `in_dir` when its code files lie in one
+    directory, `in_group` when they lie in one group. `beyond` is, per file, the commits that left
+    its group; in a run with one group, the commits that left the file.
+    """
+    group_of = history.grouping.of
+    newest_third = len(history.commits) // 3
+    total: Counter = Counter()
+    by_group: dict[str, Counter] = defaultdict(Counter)
+    by_file: dict[str, Counter] = defaultdict(Counter)
+    reached: dict[str, Counter] = defaultdict(Counter)
+    kept = []
+    for number, record in enumerate(history.commits):  # newest first
+        code = [path for path in record["files"] if not history.kind(path)]
+        if code:
+            kept.append((number, code, {group_of(path) for path in code}))
+    several = len({group for _, _, groups in kept for group in groups}) > 1
+    for number, code, groups in kept:
+        counts = {
+            "commits": 1, "in_file": int(len(code) == 1),
+            "in_dir": int(len({os.path.dirname(path) for path in code}) == 1),
+            "in_group": int(len(groups) == 1), "groups": len(groups),
+        }
+        total.update(counts)
+        for group in groups:
+            by_group[group].update(counts)
+        for path in code:
+            entry = by_file[path]
+            entry.update(counts)
+            others = groups - {group_of(path)} if several else set(code) - {path}
+            if others:
+                entry["beyond"] += 1
+                entry["recent"] += int(number < newest_third)
+                reached[path].update(others)
+
+    def radii(counts: Counter) -> dict:
+        return {key: counts[key] for key in ("commits", "in_file", "in_dir", "in_group")}
+
+    return {
+        **radii(total),
+        "beyond_is": "group" if several else "file",
+        "groups": [
+            {"group": name, **radii(counts), "groups_mean": round(counts["groups"] / counts["commits"], 1)}
+            for name, counts in sorted(by_group.items(), key=lambda kv: (-kv[1]["commits"], kv[0]))
+        ],
+        "files": [
+            {
+                "file": path, "group": group_of(path), **radii(counts),
+                "beyond": counts["beyond"], "recent": counts["recent"],
+                "reached": [list(item) for item in reached[path].most_common()],
+            }
+            for path, counts in sorted(
+                by_file.items(), key=lambda kv: (-kv[1]["beyond"], -kv[1]["recent"], -kv[1]["commits"], kv[0])
+            )
+        ],
+    }
+
+
 def analyse(history: History) -> dict:
     args = history.args
     group_of = history.grouping.of
@@ -519,6 +579,7 @@ def analyse(history: History) -> dict:
         "file_clusters": clusters(file_rows, args.cluster_degree),
         "file_pairs": file_rows,
         "files": files,
+        "locality": locality(history),
     }
 
 
@@ -575,6 +636,56 @@ def pair_table(rows: list[dict], top: int) -> str:
     )
 
 
+def local_rows(result: dict) -> list[dict]:
+    """The files of the locality table: enough commits, and at least one that reached beyond."""
+    least = result["history"]["options"]["min_revs"]
+    return [row for row in result["locality"]["files"] if row["commits"] >= least and row["beyond"]]
+
+
+def radii_cells(row: dict) -> list[str]:
+    return [f"{percent(row[key], row['commits'])}%" for key in ("in_file", "in_dir", "in_group")]
+
+
+def locality_table(result: dict, top: int) -> str:
+    found = result["locality"]
+    history = result["history"]
+    if not found["commits"]:
+        return "  (no kept commit touches code)\n"
+    by_group = found["beyond_is"] == "group"
+    where = "in another group" if by_group else "in another file (this run has one group)"
+    out = [
+        "  Counted over code: a file marked [test], [doc] or [generated] that a commit also touched is no reach.\n"
+        "  in file, in dir, in group: the share of the commits whose code files are one file, lie in one\n"
+        "  directory, lie in one group.\n"
+        f"  Of the {found['commits']} kept commits that touch code: {radii_cells(found)[0]} in file, "
+        f"{radii_cells(found)[1]} in dir, {radii_cells(found)[2]} in group.\n"
+        "  These shares describe the commits, not the code. They follow what goes into one commit here,\n"
+        f"  and a commit left out for its size ({history['commits_over_max_files']}) is not among them.\n"
+        "\n  By group. groups: how many groups a commit that touches this one touches, at the mean.\n"
+    ]
+    out.append(table(
+        [[g["group"], g["commits"], *radii_cells(g), g["groups_mean"]] for g in found["groups"][:top]],
+        ["group", "commits", "in file", "in dir", "in group", "groups"], {1, 2, 3, 4, 5},
+    ))
+    if len(found["groups"]) > top:
+        out.append(f"  and {len(found['groups']) - top} more groups.\n")
+    rows = local_rows(result)
+    out.append(
+        f"\n  By file, of those with {history['options']['min_revs']} or more commits: "
+        f"the {min(top, len(rows))} of {len(rows)} whose commits most often reached beyond.\n"
+        f"  beyond: its commits that also touched code {where}. recent: those among the newest third.\n"
+        f"  reaches: how many other {'groups' if by_group else 'files'} those commits touched between them.\n"
+    )
+    out.append(table(
+        [
+            [f["beyond"], f["recent"], f["commits"], *radii_cells(f), len(f["reached"]), f["file"]]
+            for f in rows[:top]
+        ],
+        ["beyond", "recent", "commits", "in file", "in dir", "in group", "reaches", "file"], {0, 1, 2, 3, 4, 5, 6},
+    ))
+    return "".join(out)
+
+
 def report(result: dict, top: int) -> str:
     history = result["history"]
     options = history["options"]
@@ -605,7 +716,7 @@ def report(result: dict, top: int) -> str:
     if history["largest_skipped"]:
         out.append(
             "  The largest commits left out (read their subjects: a sweep is noise, a feature is not; "
-            "`largest_skipped` in the JSON has all):\n"
+            "`history.largest_skipped` in the JSON has all):\n"
         )
         out.append(table(
             [[r["commit"], r["date"], r["files"], r["subject"][:90]] for r in history["largest_skipped"][:8]],
@@ -614,7 +725,7 @@ def report(result: dict, top: int) -> str:
     if history["skipped_as_asked"]:
         out.append(
             "  Skipped as asked, the newest first (check that only what you meant is among them; "
-            "`skipped_as_asked` in the JSON has all):\n"
+            "`history.skipped_as_asked` in the JSON has all):\n"
         )
         out.append(table(
             [[r["commit"], r["date"], r["subject"][:90]] for r in history["skipped_as_asked"][:8]],
@@ -693,6 +804,8 @@ def report(result: dict, top: int) -> str:
         f"  {len(wide)} of the {result['history']['commits_kept']} kept commits are broad: their pairs lie in "
         f"{BROAD_GROUPS} or more groups, or in a run with one group are made of {BROAD_FILES} or more files.\n"
         "  A broad commit changed what many files share, and is behind many rows.\n"
+        + ("  NOTE: more than a fifth of the kept commits are broad. With these groups the mark says little:\n"
+           "  settle no row by it.\n" if 5 * len(wide) > result["history"]["commits_kept"] else "")
     )
     out.append(table(
         [[c["commit"], c["date"], c["files"], c["pairs"], c["groups"], c["subject"][:90]] for c in wide[: max(8, top // 2)]],
@@ -710,6 +823,9 @@ def report(result: dict, top: int) -> str:
         ],
         ["top", "commits", "recent", "lines", "authors", "partners", "last", "file"], {0, 1, 2, 3, 4, 5},
     ))
+
+    out.append("\n## Locality: how far the kept commits reached\n")
+    out.append(locality_table(result, top))
 
     out.append("\n## Thresholds\n")
     out.append(
@@ -817,6 +933,9 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
         "  Under each row: its newest shared commits; [broad] marks one that is behind many rows.\n"
     ]
 
+    hot: dict[str, str] = {}  # a file -> its hotspot row
+    ties: dict[frozenset, str] = {}  # two files, or two groups -> the first row that names both
+
     def commits_of(sides: list[set[str]], limit: int = 6) -> None:
         lines, more, broad = shared_subjects(commits, sides, limit)
         out.extend(line + "\n" for line in lines)
@@ -833,6 +952,8 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
             )
             for member in entry["members"][:12]:
                 out.append(f"    {member}\n")
+            for pair in combinations(entry["members"], 2):
+                ties.setdefault(frozenset(pair), f"{prefix}{entry['cluster']}")
             if len(entry["members"]) > 12:
                 out.append(f"    and {len(entry['members']) - 12} more\n")
             sides = [({m} if files else members[m]) for m in entry["members"]]
@@ -855,9 +976,10 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
     def pair_rows(rows: list[dict], prefix: str, files: bool) -> None:
         loose = [row for row in rows if "cluster" not in row][:per_table]
         for number, row in enumerate(loose, 1):
-            kinds = "".join(f" [{row[k]}]" for k in ("a_kind", "b_kind") if row.get(k))
+            a, b = (tagged(row[side], row.get(f"{side}_kind", "")) for side in "ab")
+            ties.setdefault(frozenset((row["a"], row["b"])), f"{prefix}{number}")
             out.append(
-                f"\n{prefix}{number}  {row['a']} ({row['a_revs']})  ~  {row['b']} ({row['b_revs']}){kinds}\n"
+                f"\n{prefix}{number}  {a} ({row['a_revs']})  ~  {b} ({row['b_revs']})\n"
                 f"    shared {row['shared']}, recent {row['recent']}, degree {row['degree']}%, "
                 f"a>b {row['a_with_b']}%, b>a {row['b_with_a']}%, last {row['last']}\n"
             )
@@ -893,7 +1015,70 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
             f"\nH{number}  {row['file']}{kind}\n"
             f"    {row['revs']} commits, {row['recent']} recent, {row['lines']} lines, last {row['last']}\n"
         )
+        hot[row["file"]] = f"H{number}"
         commits_of([{row["file"]}], limit=12)
+
+    found = result["locality"]
+    by_group = found["beyond_is"] == "group"
+    code = {row["file"] for row in found["files"]}
+    group_of = {row["file"]: row["group"] for row in found["files"]}
+    out.append(
+        "\n## Locality\n"
+        f"  The files whose commits most often reached beyond their {'group' if by_group else 'file'}, "
+        "counted over code.\n"
+        "  Under a row: its newest commits that did, and what they reached. A row whose reach is mostly\n"
+        "  a tie that a row above names has that row's name instead. (is H2): the file is that hotspot.\n"
+    )
+
+    def tie_of(row: dict) -> str:
+        """The one row above that names the tie between this file and where most of its reach went.
+
+        Where: the place reached most, when it is in half or more of the commits that reached
+        beyond, and every place reached at least half as often as it. The row is a pair or a
+        cluster of groups with the file's group and that place; in a run with one group, of
+        files with the file and that place.
+        """
+        most = row["reached"][0][1]
+        if 2 * most < row["beyond"]:
+            return ""
+        me = row["group"] if by_group else row["file"]
+        found = {ties.get(frozenset((me, place)), "") for place, count in row["reached"] if 2 * count >= most}
+        return found.pop() if len(found) == 1 else ""
+
+    for number, row in enumerate(local_rows(result)[:per_table], 1):
+        also = f"  (is {hot[row['file']]})" if row["file"] in hot else ""
+        in_file, in_dir, in_group = radii_cells(row)
+        out.append(
+            f"\nL{number}  {row['file']}{also}\n"
+            f"    {row['commits']} commits: {in_file} in file, {in_dir} in dir, {in_group} in group; "
+            f"{row['beyond']} beyond, {row['recent']} recent\n"
+            "    reached: " + ", ".join(f"{name} ({n})" for name, n in row["reached"][:6])
+            + (f" and {len(row['reached']) - 6} more" if len(row["reached"]) > 6 else "") + "\n"
+        )
+        tie = tie_of(row)
+        if tie:
+            out.append(f"    most of its reach is the tie of {tie}\n")
+            continue
+        shown = more = 0
+        for record in commits:
+            touched = [path for path in record["files"] if path in code]
+            if row["file"] not in touched:
+                continue
+            if by_group:
+                others = sorted({group_of[path] for path in touched} - {row["group"]})
+            else:
+                others = sorted(set(touched) - {row["file"]})
+            if not others:
+                continue
+            if shown == 6:
+                more += 1
+                continue
+            shown += 1
+            mark = "  [broad]" if record.get("broad") else ""
+            reach = ", ".join(others[:4]) + (f" and {len(others) - 4} more" if len(others) > 4 else "")
+            out.append(f"      {record['commit']}  {record['date']}  {record['subject'][:90]}{mark}\n          -> {reach}\n")
+        if more:
+            out.append(f"      ({more} more)\n")
     return "".join(out)
 
 
@@ -961,6 +1146,8 @@ def main() -> None:
             result = json.load(handle)
         options = result["history"]["options"]
         grouping = Grouping(options["depth"], options["groups"])
+        if args.command == "rows" and "locality" not in result:
+            sys.exit(f"{args.run} was written by an earlier version of this script: run `mine` again")
         if args.command == "rows":
             sys.stdout.write(rows_command(result, grouping, args.per_table))
         else:
