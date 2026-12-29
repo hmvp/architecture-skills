@@ -194,7 +194,23 @@ For each dependency so chosen, and for each upward one:
    the change you would propose ends them. The other cost: the lower side's
    tests have to build or fake the upper side. Write down what you found,
    also when it is nothing.
-4. **Give the verdict** from the table.
+4. **What tells you?** Only where item 3 found commits: take the kind of
+   change most of them made to what is imported, and suppose the importing
+   code had been left as it was. Name what reports it, from the code and
+   the checks the project runs (its build, what its CI runs, its tests).
+   You run nothing. Give the first answer that holds:
+
+   | Answer | It is this when | Name |
+   |---|---|---|
+   | `none needed` | the importing code stays right without an edit | |
+   | `compiler` | the build fails, or a type checker the project runs | the tool |
+   | `check` | another check the project runs fails: a generated file or a schema compared with the code, a snapshot, a lint rule | the check |
+   | `test` | a test runs the importing code | the test; it was not seen to fail |
+   | `run time` | the import or the first call fails | where |
+   | `nothing` | the code runs on with a changed meaning: a value, an order, a format | where you looked |
+   | `not looked` | you did not look | |
+
+5. **Give the verdict** from the table.
 
 | Verdict | It is this when | What follows |
 |---|---|---|
@@ -220,8 +236,23 @@ left names which:
   them, and says so;
 - the dependency is a recorded exception: the team wrote down why.
 
+Where the change you propose puts something else in the place of an
+import (a trait, a protocol, a callback, an event, a name in a string),
+answer "What tells you?" once more, for the code as it would be; a move
+leaves the answer as it is. What comes in the import's place must still
+tell. An `inversion` through a trait or a typed protocol is checked like
+the import was; one through a name in a string (a topic, a key in a
+registry) is the same dependency where neither the scan nor the compiler
+sees it, so say which you propose. This is an argument, not a shown cost:
+interface checking by a compiler lowered interface defects in new code, and
+failures went with files that change together more than with files that
+import each other [PrecheltTichy98; Cataldo09], but no study compares a
+dependency the tools report with a silent one.
+
 Done when every cycle and every row against the layers has a verdict, its
-one sentence, the lines you opened and the cost you found.
+one sentence, the lines you opened and the cost you found, and every
+candidate for which item 3 found commits has its answer to "What tells
+you?".
 
 ### 6. Judge what everything depends on
 
@@ -272,14 +303,17 @@ As `report.md` in the output directory:
 2. The layers, with where each line comes from, or that they are a draft.
 3. The candidates, cheapest and most certain first:
 
-   | Row | Imports | The lower side needs | Shown cost | Verdict | What would move or change | Lines read |
-   |---|---|---|---|---|---|---|
+   | Row | Imports | The lower side needs | Shown cost | Verdict | What tells you, now and after | What would move or change | Lines read |
+   |---|---|---|---|---|---|---|---|
 
-4. The rows with no finding, in the same table.
+   "What tells you" stays empty for a row of step 6 and for a candidate
+   without commits to go by.
+4. The rows with no finding, in the same table without that column.
 5. The checks of step 7.
 
 Say for each candidate what it rests on: the scan, lines you read, or the
-history. Propose no patch: the review ends at candidates.
+history. "What tells you" is what you found by reading: nothing was run.
+Propose no patch: the review ends at candidates.
 
 ## What a scan of imports cannot see
 
@@ -303,3 +337,9 @@ shows those by what changes together.
 - **Mo21**: Mo, Cai, Kazman, Xiao, Feng, *Architecture Anti-Patterns:
   Automatically Detectable Violations of Design Principles*, TSE 2021.
   <https://doi.org/10.1109/TSE.2019.2910856>
+- **PrecheltTichy98**: Prechelt, Tichy, *A Controlled Experiment to Assess
+  the Benefits of Procedure Argument Type Checking*, TSE 1998.
+  <https://doi.org/10.1109/32.677186>
+- **Cataldo09**: Cataldo, Mockus, Roberts, Herbsleb, *Software Dependencies,
+  Work Dependencies, and Their Impact on Failures*, TSE 2009.
+  <https://doi.org/10.1109/TSE.2009.42>

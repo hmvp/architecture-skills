@@ -98,6 +98,19 @@ still wrong, and is changed since:
 - **No option for one file per group**: the agent wrote 38 lines of groups
   by hand.
 
+### A trial of "What tells you?"
+
+A fresh agent answered the new question for the four candidates of the
+third run's review of the Python service, from the first wording. Three
+came out `compiler` (a type checker in CI), now and after, since each
+proposal was a move: the column said no more than the language does. One
+row gained something: the format of a message is guarded by a check that
+compares a committed spec, not by the import. What the wording got wrong,
+and is changed since: it invented a change where the history had none; it
+had no answer for a check that is neither a build nor a test, nor for an
+importer that needs no edit; it gave no order for answers that hold
+together; it asked "after" of a move; and it did not fit a row of step 6.
+
 ## Testing a change
 
 1. `just check` runs `tests/test_deps.py`: a small tree of Rust, Python and
@@ -185,11 +198,27 @@ still wrong, and is changed since:
   one experiment, two observational studies, none of a failing build.
 - **The other tools are named, not wrapped.** Only the cargo commands were
   run when `references/tools.md` was written; the file says which.
+- **"What tells you?" is asked where commits show what kind of change
+  to suppose, and once more where the proposal puts something else in an
+  import's place.** An import is a dependency the tools see. A change
+  that removes it can leave the same dependency in a string (a topic, a
+  key in a registry), where nothing reports it: more structure is not more
+  locality. For a move the answer stays, and in a language with a compiler
+  or a type checker it is mostly `compiler`: the trial above. The split is an argument with no direct study;
+  `../change-coupling-review/research/locality-evidence.md` has what was
+  found.
+- **No reach computed from the imports.** How much of the code a change to
+  a file could affect (propagation cost) was considered for this script
+  and dropped: it had no measured outcome, falls as a system grows, and
+  static coupling did not track where changes went (same note, findings 12
+  to 15). The change-coupling skill counts locality from commits instead.
 
 ## Open work
 
 1. **No blind run of the third draft**, and three runs are spent. The next
-   change to the steps should come from a run with a user.
+   change to the steps should come from a run with a user. The second
+   wording of "What tells you?" has not been followed by an agent, and no
+   row so far proposed an inversion, which is the case it is for.
 2. **No run with a user**, so step 2, asking for the layers, has not been
    tried.
 3. **TypeScript resolution is the weakest scanner**: aliases only from
