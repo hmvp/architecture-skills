@@ -9,13 +9,14 @@ judging what to change.
 | [functional-architecture-diagram](skills/functional-architecture-diagram/SKILL.md) | Draws a service as Functional Architecture Diagrams (functions, information flows, scenarios), records where the code and the functions differ, and tells a reader how to get refactoring candidates from a finished diagram. |
 | [clean-room-rebuild](skills/clean-room-rebuild/SKILL.md) | Rebuilds an overgrown feature from a spec of its intent, proven on samples: removes it, has a fresh agent build it again without seeing the old code, compares the two and lands the better design. |
 | [comment-review](skills/comment-review/SKILL.md) | Reviews every comment in a service with the user, following a plan agreed first, and removes, rewords or codes away the ones that restate the code, prop up a workaround or have gone stale. |
+| [change-coupling-review](skills/change-coupling-review/SKILL.md) | Mines the git history for files and modules that keep changing together and for hotspots, has the agent read the commits behind each row, and gives each a verdict: a copy, a hidden dependency, an unstable interface, a boundary in the wrong place, or nothing to do. |
 
 ## Using a skill
 
 A skill is the directory `skills/<name>/`: copy or link it to wherever your
 agent looks for skills. It holds everything it needs and assumes nothing
 about where it is installed or which repository it is used on; its scripts
-need Python 3 only.
+need Python 3 only, and git where they read a history.
 
 ## Layout
 

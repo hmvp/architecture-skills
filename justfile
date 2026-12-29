@@ -5,7 +5,7 @@ default:
     @just --list
 
 # Run every check
-check: check-example test-greenhouse
+check: check-example test-greenhouse test-scripts
 
 # Check the diagram skill's worked example against the drawing rules and its citations against the sample service
 check-example:
@@ -14,6 +14,10 @@ check-example:
 # Run the sample service's tests
 test-greenhouse:
     python3 -m unittest discover -s examples/greenhouse/tests -t examples/greenhouse
+
+# Run the tests of the skills' own scripts
+test-scripts:
+    python3 -m unittest discover -s dev/change-coupling-review/tests
 
 # Build the worked example's page into a directory to look at (default: out/greenhouse)
 build out="out/greenhouse":
