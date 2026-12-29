@@ -177,6 +177,23 @@ calls of which 3 for locality.
   "how local". Each answers for its own groups; step 7 says so.
 - Not about the additions, and still open: items 23 to 25 below.
 
+### The first word from someone who knows the code
+
+The user read the reports of the fifth and sixth runs (2026-12-29). The
+monorepo's five candidates: all valid, all small, worth changing only when
+the code is touched anyway. The workspace's four: more promising, and in
+need of more investigation.
+
+Looking further into those four, with the dependency scan beside the
+history, showed what the report had not: its three files with "several
+reasons" are one pattern. Each holds a thing of the game and something
+the others come for (shared state and helpers in the crate's root, a kit
+of paints in one room's file), and so do two files the review never
+listed, because what they share seldom changes. The review judges row by
+row and has no step that asks what the candidates have in common; it also
+gives a candidate no size, so a reader cannot tell a change worth making
+for itself from one to make in passing.
+
 ## Testing a change
 
 1. `just check` runs `tests/test_cochange.py`: it builds a small history in
@@ -320,7 +337,10 @@ calls of which 3 for locality.
 ## Open work
 
 1. **No run with a user.** Every run so far decided the groups, the filters
-   and the period itself.
+   and the period itself. The user has read two reports since; see above.
+   Two things follow that are not built: a line per candidate that says
+   whether it is worth a change of its own or one to make in passing, and
+   a last step that asks what the candidates have in common.
 2. **The last corrections have not been followed by an agent**: the tie
    by groups only, the note on broad commits, the verdict before "What
    tells you?". Six runs were spent on this skill, two of them on the
