@@ -7,6 +7,8 @@ description: >-
   dependency graph or layering of a codebase, for cycles between modules,
   whether a dependency points the wrong way, or for a rule that keeps a
   layering in place.
+metadata:
+  status: experimental
 ---
 
 # Module dependency review

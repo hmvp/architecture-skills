@@ -2,6 +2,8 @@
 name: comment-review
 description: Review every comment in a service with the user and remove, reword or code away the ones that restate the code, prop up a workaround or have gone stale.
 disable-model-invocation: true
+metadata:
+  status: experimental
 ---
 
 # Comment review

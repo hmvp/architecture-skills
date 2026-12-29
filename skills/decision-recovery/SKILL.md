@@ -7,6 +7,8 @@ description: >-
   Use when asked why the code is the way it is, to recover or backfill
   architecture decisions or ADRs, before reworking code whose reasons are
   unknown, or to find decisions that have outlived their reason.
+metadata:
+  status: experimental
 ---
 
 # Decision recovery

@@ -7,6 +7,8 @@ description: >-
   when asked what changes together, for change coupling or hotspots, how
   local changes have been, whether the history shows a boundary in the wrong
   place, or to rank refactoring candidates by what they have cost so far.
+metadata:
+  status: experimental
 ---
 
 # Change coupling review

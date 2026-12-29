@@ -7,6 +7,8 @@ description: >-
   complicated than it needs to be, when asked for a clean-room rebuild or
   reimplementation of a feature, or to judge whether rewriting one would
   pay off.
+metadata:
+  status: experimental
 ---
 
 # Clean-room rebuild

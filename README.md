@@ -4,14 +4,27 @@ Skills for agents that work on the architecture and quality of code: drawing
 what a service does, comparing that with how its code is organised, and
 judging what to change.
 
-| Skill | What it does |
-|---|---|
-| [functional-architecture-diagram](skills/functional-architecture-diagram/SKILL.md) | Draws a service as Functional Architecture Diagrams (functions, information flows, scenarios), records where the code and the functions differ, and tells a reader how to get refactoring candidates from a finished diagram. |
-| [clean-room-rebuild](skills/clean-room-rebuild/SKILL.md) | Rebuilds an overgrown feature from a spec of its intent, proven on samples: removes it, has a fresh agent build it again without seeing the old code, compares the two and lands the better design. |
-| [comment-review](skills/comment-review/SKILL.md) | Reviews every comment in a service with the user, following a plan agreed first, and removes, rewords or codes away the ones that restate the code, prop up a workaround or have gone stale. |
-| [change-coupling-review](skills/change-coupling-review/SKILL.md) | Mines the git history for files and modules that keep changing together and for hotspots, has the agent read the commits behind each row, and gives each a verdict: a copy, a hidden dependency, an unstable interface, a boundary in the wrong place, or nothing to do. Also counts how local past changes were: how many stayed in one file, one directory, one module. |
-| [module-dependency-review](skills/module-dependency-review/SKILL.md) | Extracts which module imports which (Rust, Python, TypeScript and Vue), compares that with the layers the team intends, judges every cycle and upward dependency by what it has cost, and names the check that keeps a rule in place. |
-| [decision-recovery](skills/decision-recovery/SKILL.md) | Finds the design decisions a codebase is built on that nobody wrote down, recovers each one's reason from the history, grades how sure that reason is, and checks whether it still holds. |
+| Skill | What it does | Status |
+|---|---|---|
+| [functional-architecture-diagram](skills/functional-architecture-diagram/SKILL.md) | Draws a service as Functional Architecture Diagrams (functions, information flows, scenarios), records where the code and the functions differ, and tells a reader how to get refactoring candidates from a finished diagram. | beta |
+| [clean-room-rebuild](skills/clean-room-rebuild/SKILL.md) | Rebuilds an overgrown feature from a spec of its intent, proven on samples: removes it, has a fresh agent build it again without seeing the old code, compares the two and lands the better design. | experimental |
+| [comment-review](skills/comment-review/SKILL.md) | Reviews every comment in a service with the user, following a plan agreed first, and removes, rewords or codes away the ones that restate the code, prop up a workaround or have gone stale. | experimental |
+| [change-coupling-review](skills/change-coupling-review/SKILL.md) | Mines the git history for files and modules that keep changing together and for hotspots, has the agent read the commits behind each row, and gives each a verdict: a copy, a hidden dependency, an unstable interface, a boundary in the wrong place, or nothing to do. Also counts how local past changes were: how many stayed in one file, one directory, one module. | experimental |
+| [module-dependency-review](skills/module-dependency-review/SKILL.md) | Extracts which module imports which (Rust, Python, TypeScript and Vue), compares that with the layers the team intends, judges every cycle and upward dependency by what it has cost, and names the check that keeps a rule in place. | experimental |
+| [decision-recovery](skills/decision-recovery/SKILL.md) | Finds the design decisions a codebase is built on that nobody wrote down, recovers each one's reason from the history, grades how sure that reason is, and checks whether it still holds. | experimental |
+
+## Status
+
+Every skill says how far to trust it, as `metadata.status` in its
+`SKILL.md`:
+
+- **experimental**: new. Its steps and its output may still change, and what
+  it finds needs checking by someone who knows the code before anyone acts
+  on it.
+- **beta**: used on real services more than once. Its steps are settled, and
+  what is still rough is listed as open work in its development notes.
+- **stable**: its results have held up in use over time. No skill is there
+  yet.
 
 ## Installing
 

@@ -6,6 +6,8 @@ description: >-
   Use when asked for a functional architecture diagram or FAD, to check where
   a service's code and its functions differ, or to find what to split, merge
   or improve in code that has a diagram.
+metadata:
+  status: beta
 ---
 
 # Functional architecture diagram

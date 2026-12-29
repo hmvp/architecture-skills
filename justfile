@@ -5,7 +5,23 @@ default:
     @just --list
 
 # Run every check
-check: check-example test-greenhouse test-scripts
+check: check-status check-example test-greenhouse test-scripts
+
+# Check that every skill states its status, and that the README gives the same
+check-status:
+    #!/usr/bin/env python3
+    import pathlib, re, sys
+    readme = pathlib.Path("README.md").read_text()
+    wrong = []
+    for skill in sorted(pathlib.Path("skills").iterdir()):
+        head = (skill / "SKILL.md").read_text().split("\n---\n")[0]
+        found = re.search(r"^metadata:\n  status: (experimental|beta|stable)$", head, re.M)
+        row = re.search(rf"^\| \[{skill.name}\]\(.*\| (\w+) \|$", readme, re.M)
+        if not found:
+            wrong.append(f"{skill.name}: no `metadata.status` of experimental, beta or stable in its SKILL.md")
+        elif not row or row.group(1) != found.group(1):
+            wrong.append(f"{skill.name}: SKILL.md says {found.group(1)}, the README says {row.group(1) if row else 'nothing'}")
+    sys.exit("\n".join(wrong) if wrong else None)
 
 # Check the diagram skill's worked example against the drawing rules and its citations against the sample service
 check-example:
