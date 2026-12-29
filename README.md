@@ -11,6 +11,7 @@ judging what to change.
 | [comment-review](skills/comment-review/SKILL.md) | Reviews every comment in a service with the user, following a plan agreed first, and removes, rewords or codes away the ones that restate the code, prop up a workaround or have gone stale. |
 | [change-coupling-review](skills/change-coupling-review/SKILL.md) | Mines the git history for files and modules that keep changing together and for hotspots, has the agent read the commits behind each row, and gives each a verdict: a copy, a hidden dependency, an unstable interface, a boundary in the wrong place, or nothing to do. |
 | [module-dependency-review](skills/module-dependency-review/SKILL.md) | Extracts which module imports which (Rust, Python, TypeScript and Vue), compares that with the layers the team intends, judges every cycle and upward dependency by what it has cost, and names the check that keeps a rule in place. |
+| [decision-recovery](skills/decision-recovery/SKILL.md) | Finds the design decisions a codebase is built on that nobody wrote down, recovers each one's reason from the history, grades how sure that reason is, and checks whether it still holds. |
 
 ## Using a skill
 
