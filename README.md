@@ -10,6 +10,7 @@ judging what to change.
 | [clean-room-rebuild](skills/clean-room-rebuild/SKILL.md) | Rebuilds an overgrown feature from a spec of its intent, proven on samples: removes it, has a fresh agent build it again without seeing the old code, compares the two and lands the better design. |
 | [comment-review](skills/comment-review/SKILL.md) | Reviews every comment in a service with the user, following a plan agreed first, and removes, rewords or codes away the ones that restate the code, prop up a workaround or have gone stale. |
 | [change-coupling-review](skills/change-coupling-review/SKILL.md) | Mines the git history for files and modules that keep changing together and for hotspots, has the agent read the commits behind each row, and gives each a verdict: a copy, a hidden dependency, an unstable interface, a boundary in the wrong place, or nothing to do. |
+| [module-dependency-review](skills/module-dependency-review/SKILL.md) | Extracts which module imports which (Rust, Python, TypeScript and Vue), compares that with the layers the team intends, judges every cycle and upward dependency by what it has cost, and names the check that keeps a rule in place. |
 
 ## Using a skill
 

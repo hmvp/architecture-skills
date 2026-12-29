@@ -18,6 +18,7 @@ test-greenhouse:
 # Run the tests of the skills' own scripts
 test-scripts:
     python3 -m unittest discover -s dev/change-coupling-review/tests
+    python3 -m unittest discover -s dev/module-dependency-review/tests
 
 # Build the worked example's page into a directory to look at (default: out/greenhouse)
 build out="out/greenhouse":
