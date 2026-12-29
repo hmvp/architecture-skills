@@ -1,0 +1,22 @@
+{
+  "name": "hmvp",
+  "owner": {
+    "name": "Hmvp",
+    "url": "https://github.com/hmvp"
+  },
+  "description": "Architecture skills, as an installable Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "architecture-skills",
+      "source": "./",
+      "version": "0.1.0",
+      "description": "Skills for agents that work on the architecture and quality of code.",
+      "category": "engineering",
+      "keywords": [
+        "architecture",
+        "refactoring",
+        "code-review"
+      ]
+    }
+  ]
+}

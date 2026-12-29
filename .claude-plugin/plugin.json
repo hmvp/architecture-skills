@@ -1,0 +1,20 @@
+{
+  "name": "architecture-skills",
+  "version": "0.1.0",
+  "description": "Skills for agents that work on the architecture and quality of code: drawing what a service does, reviewing what changes together and what depends on what, recovering unwritten decisions, reviewing comments and rebuilding an overgrown feature.",
+  "author": {
+    "name": "Hmvp",
+    "url": "https://github.com/hmvp"
+  },
+  "homepage": "https://github.com/hmvp/architecture-skills",
+  "repository": "https://github.com/hmvp/architecture-skills",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "refactoring",
+    "code-review",
+    "change-coupling",
+    "dependencies",
+    "skills"
+  ]
+}

@@ -13,12 +13,45 @@ judging what to change.
 | [module-dependency-review](skills/module-dependency-review/SKILL.md) | Extracts which module imports which (Rust, Python, TypeScript and Vue), compares that with the layers the team intends, judges every cycle and upward dependency by what it has cost, and names the check that keeps a rule in place. |
 | [decision-recovery](skills/decision-recovery/SKILL.md) | Finds the design decisions a codebase is built on that nobody wrote down, recovers each one's reason from the history, grades how sure that reason is, and checks whether it still holds. |
 
-## Using a skill
+## Installing
 
-A skill is the directory `skills/<name>/`: copy or link it to wherever your
-agent looks for skills. It holds everything it needs and assumes nothing
-about where it is installed or which repository it is used on; its scripts
-need Python 3 only, and git where they read a history.
+In Claude Code, as a plugin with all six skills:
+
+    /plugin marketplace add hmvp/architecture-skills
+    /plugin install architecture-skills@hmvp
+
+The skills are then named `architecture-skills:<name>`. For another agent,
+or for one skill only: a skill is the directory `skills/<name>/`, so copy or
+link it to wherever your agent looks for skills. It holds everything it
+needs and assumes nothing about where it is installed or which repository it
+is used on.
+
+What a skill needs on the machine:
+
+| Skill | Needs |
+|---|---|
+| functional-architecture-diagram | Python 3; a headless Chromium for the screenshots (`npx playwright install chromium-headless-shell` gets one) |
+| change-coupling-review, decision-recovery | Python 3 and git |
+| module-dependency-review | Python 3 and git; the language's own tool where the skill names one (for Rust, `cargo-modules`) |
+| clean-room-rebuild, comment-review | nothing of their own |
+
+## Which skill when
+
+- **To see what a service does**, before judging its code: the functional
+  architecture diagram.
+- **To find what to refactor**: the change coupling review first, since it
+  reads what past changes cost. Then the module dependency review of the
+  same scope, with the coupling run passed in (`--cochange`): it shows which
+  dependencies changed together with their users.
+- **Before changing something that looks odd**: decision recovery, for why
+  it is the way it is and whether that still holds.
+- **To act on one finding**: the clean-room rebuild for a feature that has
+  overgrown, the comment review for comments. The comment review starts only
+  when you ask for it by name.
+
+The three reviews end at candidates and change no code. Ask for one in
+plain words ("what changes together in this service?"), or by the skill's
+name.
 
 ## Layout
 
@@ -29,9 +62,14 @@ need Python 3 only, and git where they read a history.
   code.
 - `dev/<name>/`: what you need to work on a skill and an agent using it does
   not: research notes and development notes.
+- `.claude-plugin/`: what makes the repository installable as a plugin.
 - `justfile`: checks to run before a commit (`just` lists them).
 
 ## Working on a skill
 
 Read `dev/<name>/DEVELOPMENT.md` first: how to test a change, the decisions
 taken so far and why, and the open work.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
