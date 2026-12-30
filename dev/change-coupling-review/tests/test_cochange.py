@@ -43,6 +43,17 @@ class Repo:
         date = f"2026-01-{self.tick:02d}T12:00:00"
         self.git("commit", "-q", "-m", subject, env={**env, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date})
 
+    def write(self, path: str, lines: int) -> None:
+        """Give a file this many lines; the next commit takes it along."""
+        target = self.dir / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("".join(f"{path} line {n}\n" for n in range(lines)), encoding="utf-8")
+
+    def head(self) -> str:
+        return subprocess.run(
+            ["git", "-C", str(self.dir), "rev-parse", "HEAD"], check=True, env=ENV, capture_output=True, text=True,
+        ).stdout.strip()
+
 
 def build(directory: str) -> Repo:
     repo = Repo(directory)
@@ -61,6 +72,27 @@ def build(directory: str) -> Repo:
     for n in range(5):
         repo.commit(f"Dockerfiles {n}", "one/Dockerfile", "two/Dockerfile", "three/Dockerfile")
     return repo
+
+
+def build_split(directory: str) -> tuple[Repo, str]:
+    """A file that grows with a partner, is split into two, and changes alone afterwards. Returns the split's commit."""
+    repo = Repo(directory)
+    repo.write("app/big.py", 300)
+    for n in range(6):
+        repo.commit(f"Feature {n}", "app/big.py", "app/other.py")
+    repo.write("app/big.py", 20)
+    repo.write("app/part.py", 280)
+    repo.commit("Split big into two", "app/other.py")
+    split = repo.head()
+    repo.commit("Later, big alone", "app/big.py")
+    repo.commit("Later, other alone", "app/other.py")
+    return repo, split
+
+
+def rows(*args: str) -> str:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "rows", *args], check=True, capture_output=True, text=True, env=ENV, cwd="/",
+    ).stdout
 
 
 def run(repo: Repo, *args: str) -> str:
@@ -240,8 +272,11 @@ class CochangeTest(unittest.TestCase):
         pairs = listed[listed.index("## File pairs across groups"):listed.index("## Hotspots")]
         self.assertIn("P1  api/x.py (7)  ~  store/z.py (7)", pairs)
         self.assertIn("shared 6, recent 0, degree 86%", pairs)
-        self.assertIn("Fifth shared change", pairs)
-        self.assertNotIn("api alone", pairs)
+        # Its two groups hold one file each: the pair is the pair of groups, and its commits are listed there.
+        self.assertIn("the same two files as G1: one row with it", pairs)
+        self.assertNotIn("Fifth shared change", pairs)
+        self.assertIn("Fifth shared change", listed[listed.index("## Group pairs"):listed.index("## File pairs across groups")])
+        self.assertNotIn("## Locality", listed)
         self.assertIn("H1  ", listed[listed.index("## Hotspots"):])
         self.assertTrue(newest.startswith("6 kept commits touch api and store; the newest 1 are listed"))
         self.assertIn("Bump the base image", newest)
@@ -289,7 +324,7 @@ class CochangeTest(unittest.TestCase):
         try:
             run(self.repo, "mine", "--json", str(out), "--depth", "1")
             listed = subprocess.run(
-                [sys.executable, str(SCRIPT), "rows", "--from", str(out)],
+                [sys.executable, str(SCRIPT), "rows", "--locality", "--from", str(out)],
                 check=True, capture_output=True, text=True, env=ENV, cwd="/",
             ).stdout
         finally:
@@ -308,7 +343,7 @@ class CochangeTest(unittest.TestCase):
             # Too few shared commits asked for a pair: no row names the tie of x and z.
             run(self.repo, "mine", "--json", str(out), "--depth", "1", "--min-shared", "7")
             listed = subprocess.run(
-                [sys.executable, str(SCRIPT), "rows", "--from", str(out)],
+                [sys.executable, str(SCRIPT), "rows", "--locality", "--from", str(out)],
                 check=True, capture_output=True, text=True, env=ENV, cwd="/",
             ).stdout
         finally:
@@ -325,7 +360,7 @@ class CochangeTest(unittest.TestCase):
         try:
             run(self.repo, "mine", "--json", str(out), "--groups", str(rules))
             listed = subprocess.run(
-                [sys.executable, str(SCRIPT), "rows", "--from", str(out)],
+                [sys.executable, str(SCRIPT), "rows", "--locality", "--from", str(out)],
                 check=True, capture_output=True, text=True, env=ENV, cwd="/",
             ).stdout
         finally:
@@ -334,6 +369,169 @@ class CochangeTest(unittest.TestCase):
         local = listed[listed.index("## Locality"):]
         self.assertRegex(local, r"reached: store/z.py \(6\)\n    most of its reach is the tie of P1\n")
         self.assertRegex(local, r"reached: t\w+/Dockerfile \(5\), t\w+/Dockerfile \(5\)\n    most of its reach is the tie of FC1\n")
+
+    def test_a_pair_of_files_with_most_of_what_its_groups_share_is_one_row_with_them(self):
+        out = Path(self.tmp.name) / "held.json"
+        try:
+            # With the lock file counted, store holds two files.
+            run(self.repo, "mine", "--json", str(out), "--depth", "1", "--no-default-excludes")
+            listed = rows("--from", str(out))
+        finally:
+            out.unlink(missing_ok=True)
+        pairs = listed[listed.index("## File pairs across groups"):listed.index("## Hotspots")]
+        self.assertRegex(pairs, r"P\d  api/x.py \(7\)  ~  store/z.py \(7\)\n.*\n    holds 6 of the 6 commits that G1 shares: one row with it\n")
+        self.assertNotIn("Fifth shared change", pairs)
+
+    def test_rows_of_several_runs_names_a_row_once(self):
+        files = Path(self.tmp.name) / "files.json"
+        parts = Path(self.tmp.name) / "parts.json"
+        try:
+            run(self.repo, "mine", "--json", str(files))
+            run(self.repo, "mine", "--json", str(parts), "--depth", "1")
+            listed = rows("--from", str(files), "--from", str(parts))
+            index = rows("--index", "--from", str(files), "--from", str(parts))
+            clusters = rows("--clusters", str(files), "--from", str(parts))
+        finally:
+            files.unlink(missing_ok=True)
+            parts.unlink(missing_ok=True)
+        second = listed[listed.index("# Rows to judge of parts"):]
+        self.assertIn("files:FC1  cluster of 3", listed)
+        self.assertIn("parts:FC1  cluster of 3", second)
+        self.assertIn("its members are all in files:FC1: one row with it", second)
+        # api and store hold one file each, so the pair of groups and the pair of files are one row, in both runs.
+        self.assertRegex(listed, r"files:P1  .*\n.*\n    the same two files as files:G1: one row with it\n")
+        self.assertRegex(second, r"parts:P1  .*\n.*\n    the same two files as files:G1: one row with it\n")
+        self.assertRegex(second, r"parts:H\d  api/x.py\n.*\n    the same file as files:H\d: one row with it\n")
+        self.assertNotIn("Fifth shared change", second[second.index("## File pairs across groups"):])
+        self.assertIn("| files:P1 | api/x.py ~ store/z.py | files:G1 | |", index)
+        self.assertIn("| parts:P1 | api/x.py ~ store/z.py | files:G1 | |", index)
+        # In the run by directory, api and store hold one file each: that pair of groups is the pair of files.
+        self.assertIn("| files:G1 | api ~ store |  | |", index)
+        self.assertIn("| parts:G1 | api ~ store | files:G1 | |", index)
+        self.assertNotIn("Fifth shared change", index)
+        # Of the run on everything only the file clusters are listed.
+        first = clusters[:clusters.index("# Rows to judge of parts")]
+        self.assertIn("files:FC1", first)
+        self.assertNotIn("## Hotspots", first)
+
+    def test_rows_refuses_a_run_of_an_earlier_version(self):
+        old = Path(self.tmp.name) / "old.json"
+        old.write_text(json.dumps({"files": [{"file": "a"}], "history": {"options": {}}}))
+        try:
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "rows", "--from", str(old)], capture_output=True, text=True, env=ENV,
+            )
+        finally:
+            old.unlink()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("run `mine` again", result.stderr)
+
+
+class SplitTest(unittest.TestCase):
+    """A file that was split: commits left out by name, counts since a mark, and a history that no longer fits."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        os.mkdir(cls.tmp.name + "/repo")
+        cls.repo, cls.split = build_split(cls.tmp.name + "/repo")
+        cls.out = Path(cls.tmp.name) / "run.json"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def mine(self, *args: str) -> tuple[dict, str]:
+        printed = run(self.repo, "mine", "--json", str(self.out), "--min-revs", "1", *args)
+        return json.loads(self.out.read_text()), printed
+
+    def test_a_commit_named_in_a_file_is_left_out_with_its_reason(self):
+        named = Path(self.tmp.name) / "moves.txt"
+        named.write_text(f"# only moves code\n{self.split}\n\ndeadbeef12 a commit that is not there\n")
+        result, printed = self.mine("--skip-commits", str(named))
+        history = result["history"]
+        self.assertEqual((history["commits_kept"], history["commits_skipped_by_name"]), (8, 1))
+        self.assertEqual(history["skipped_by_name"][0]["reason"], "only moves code")
+        self.assertEqual(history["skipped_by_name"][0]["subject"], "Split big into two")
+        self.assertEqual(history["named_not_found"], ["deadbeef12"])
+        self.assertIn("1 by --skip-commits", printed)
+        self.assertIn("NOTE: 1 commits named in", printed)
+        # The split touched both files; left out, the pair keeps the six commits of the features.
+        (pair,) = [row for row in result["file_pairs"] if {row["a"], row["b"]} == {"app/big.py", "app/other.py"}]
+        self.assertEqual(pair["shared"], 6)
+
+    def test_a_mark_counts_what_came_after_it_apart(self):
+        result, printed = self.mine("--mark", self.split)
+        (pair,) = [row for row in result["file_pairs"] if {row["a"], row["b"]} == {"app/big.py", "app/other.py"}]
+        self.assertEqual((pair["shared"], pair["since"], pair["a_since"], pair["b_since"]), (7, 0, 1, 1))
+        self.assertEqual(result["history"]["mark"]["kept_since"], 2)
+        self.assertEqual(result["history"]["mark"]["subject"], "Split big into two")
+        found = result["locality"]
+        self.assertEqual((found["since"]["commits"], found["since"]["in_file"]), (2, 2))
+        self.assertEqual((found["before"]["commits"], found["before"]["in_file"]), (7, 0))
+        self.assertIn("2 kept commits since the mark, 7 before.", printed)
+        self.assertIn("no tie can have shown itself again yet", printed)
+        self.assertIn("Since the mark, of 2 commits: 100% in file", printed)
+        self.assertRegex(printed, r"shared +recent +since +degree")
+        self.assertRegex(printed, r"\n +7 +\d+ +0 \(1, 1\) +")
+        listed = rows("--from", str(self.out))
+        self.assertIn("since the mark 0 (1, 1)", listed)
+        both = subprocess.run(
+            [sys.executable, str(SCRIPT), "commits", "--from", str(self.out), "app/big.py", "app/other.py"],
+            check=True, capture_output=True, text=True, env=ENV, cwd="/",
+        ).stdout
+        self.assertTrue(both.startswith("7 kept commits touch app/big.py and app/other.py, 0 of them since the mark"))
+        self.assertLess(both.index("the commits below are from before it"), both.index("Split big into two"))
+
+    def test_a_file_that_lost_most_of_its_lines_is_flagged(self):
+        result, printed = self.mine()
+        files = {row["file"]: row for row in result["files"]}
+        big = files["app/big.py"]
+        # 300 lines and three per feature, then 20, then three more.
+        self.assertEqual((big["lines"], big["peak"], big["small_since"]), (23, 318, "2026-01-07"))
+        # Of its eight commits one came after the split.
+        self.assertEqual((big["revs"], big["as_it_is"]), (8, 1))
+        self.assertEqual(files["app/other.py"]["peak"], files["app/other.py"]["lines"])
+        self.assertEqual(files["app/part.py"]["born"], "2026-01-07")
+        self.assertEqual((files["app/other.py"]["small_since"], files["app/other.py"]["as_it_is"]), ("", 8))
+        moved = printed[printed.index("## Moved code"):printed.index("## Locality")]
+        self.assertRegex(moved, r"23 +318 +2026-01-07 +8 +1 +app/big.py")
+        self.assertNotIn("app/other.py", moved)
+        listed = rows("--from", str(self.out))
+        self.assertIn("app/big.py had 318 lines and has 23: 1 of its 8 commits are from after 2026-01-07", listed)
+
+    def test_a_file_added_lately_with_few_commits_is_named(self):
+        printed = run(self.repo, "mine", "--mark", self.split + "~1")
+        moved = printed[printed.index("## Moved code"):printed.index("## Locality")]
+        self.assertIn("1 files were added since 2026-01-06 and have fewer than 5 kept commits.", moved)
+        self.assertRegex(moved, r"280 lines  1 commits  app/part.py")
+
+    def test_a_file_whose_only_commit_was_left_out_is_still_named_as_new(self):
+        named = Path(self.tmp.name) / "split.txt"
+        named.write_text(f"{self.split} split\n")
+        result, printed = self.mine("--skip-commits", str(named), "--mark", self.split)
+        self.assertNotIn("app/part.py", {row["file"] for row in result["files"]})
+        self.assertEqual(
+            result["new_files"]["files"], [{"file": "app/part.py", "lines": 280, "born": "2026-01-07", "revs": 0}],
+        )
+        self.assertIn("1 files were added since 2026-01-07 and have fewer than 1 kept commits; 1 of them have none,", printed)
+        # Nothing was kept since the mark: the split is the newest commit but two, and those two are kept.
+        self.assertIn("Since the mark, of 2 commits", printed)
+
+    def test_where_most_commits_are_broad_the_mark_is_left_out(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Repo(directory)
+            for n in range(6):
+                repo.commit(f"All of them {n}", *[f"lib/f{m}.py" for m in range(12)])
+            out = Path(directory) / "broad.json"
+            printed = run(repo, "mine", "--json", str(out))
+            result = json.loads(out.read_text())
+            listed = rows("--from", str(out))
+        self.assertTrue(result["history"]["broad_says_little"])
+        self.assertIn("NOTE: more than a fifth of the kept commits are broad", printed)
+        self.assertIn("the mark says little and is left out", listed)
+        self.assertNotIn("[broad]", listed)
+        self.assertNotIn("are broad)", listed)
 
 
 if __name__ == "__main__":

@@ -39,6 +39,9 @@ DEFAULT_EXCLUDES = [
 BROAD_GROUPS = 3
 BROAD_FILES = 10
 
+# A file the history no longer fits: it lost at least this many lines, and more than half.
+SHRUNK_LINES = 100
+
 # An issue or pull request named in a subject: ABC-123, #123.
 ISSUE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b|#\d+")
 
@@ -137,7 +140,59 @@ class History:
         self.joined = 0
         self.not_text = set()
         self._kinds: dict[str, str] = {}
+        self.named = self._named_commits(args.skip_commits)
+        self.skipped_named: list[dict] = []
+        self.after: set[str] | None = None
+        self.mark: dict | None = None
+        if args.mark:
+            self.after = set(git(self.repo, "rev-list", f"{args.mark}..{args.rev}").split())
+            commit, date, subject = git(
+                self.repo, "log", "-1", "--date=short", "--format=%h%x09%ad%x09%s", args.mark
+            ).rstrip("\n").split("\t", 2)
+            self.mark = {"commit": commit, "date": date, "subject": subject}
+        self.peak: dict[str, int] = {}  # the most lines a file had
+        self.small: dict[str, tuple[int, str]] = {}  # the commit that left a file under twice today's lines: its place, its date
+        self.born: dict[str, str] = {}  # when a file was added, where a commit read added it
         self._read_log()
+
+    @staticmethod
+    def _named_commits(path: str | None) -> list[dict]:
+        """The commits a `--skip-commits` file names: `<commit> <reason>` lines, as `.git-blame-ignore-revs` has them.
+
+        A commit with no reason on its line takes the comment above it.
+        """
+        named: list[dict] = []
+        if not path:
+            return named
+        comment = ""
+        with open(path, encoding="utf-8") as handle:
+            for number, line in enumerate(handle, 1):
+                line = line.strip()
+                if not line:
+                    comment = ""
+                elif line.startswith("#"):
+                    comment = line.lstrip("# ").strip()
+                else:
+                    fields = line.split(None, 1)
+                    if not re.fullmatch(r"[0-9a-fA-F]{7,64}", fields[0]):
+                        sys.exit(f"{path}:{number}: expected `<commit> <reason>`, the commit as 7 or more hex digits")
+                    reason = fields[1].lstrip("# ").strip() if len(fields) == 2 else comment
+                    named.append({"id": fields[0].lower(), "reason": reason, "found": False})
+        return named
+
+    def _numstat(self) -> dict[str, dict[str, tuple[int, int]]]:
+        """Per commit, the lines added to and deleted from each path, a rename read as a delete and an add."""
+        out = {}
+        log = git(self.repo, "log", "--no-renames", "--numstat", "--format=%x01%h", *self._filters())
+        for chunk in log.split("\x01")[1:]:
+            header, _, body = chunk.partition("\n")
+            stats = {}
+            for row in body.splitlines():
+                fields = row.split("\t")
+                if len(fields) == 3 and fields[0].isdigit() and fields[1].isdigit():
+                    stats[fields[2]] = (int(fields[0]), int(fields[1]))
+            out[header.strip()] = stats
+        return out
 
     def _lines_at_head(self) -> dict[str, int]:
         result = subprocess.run(
@@ -180,18 +235,13 @@ class History:
 
     def _read_log(self) -> None:
         args = self.args
-        command = ["log", "-M", "--name-status", "--date=short", "--format=%x01%h%x09%ad%x09%ae%x09%s"]
-        if not args.merges:
-            command.append("--no-merges")
-        else:
-            command += ["--first-parent", "-m"]
-        if args.since:
-            command.append(f"--since={args.since}")
-        if args.until:
-            command.append(f"--until={args.until}")
         # The whole log, not `-- paths`: a file that was moved into the paths has its
         # earlier commits under another name, and `_wanted` keeps what is in the paths today.
-        command += [args.rev]
+        command = [
+            "log", "-M", "--name-status", "--date=short", "--format=%x01%h%x09%H%x09%ad%x09%ae%x09%s", *self._filters(),
+        ]
+        numstat = self._numstat()
+        size: dict[str, int] = {}  # a file's lines before the commits read so far, newest first
         alias: dict[str, str] = {}
         pending: list[dict] = []
 
@@ -204,7 +254,8 @@ class History:
 
         for chunk in git(self.repo, *command).split("\x01")[1:]:
             header, _, body = chunk.partition("\n")
-            commit, date, author, subject = (header.split("\t", 3) + ["", "", ""])[:4]
+            commit, full, date, author, subject = (header.split("\t", 4) + ["", "", "", ""])[:5]
+            place = self.read  # newest first: a lower place is a newer commit
             touched: dict[str, str] = {}  # the name at HEAD -> the name in this commit
             renames = []
             for row in body.splitlines():
@@ -219,10 +270,31 @@ class History:
                     touched[current(fields[2])] = fields[2]
                 else:
                     touched[current(fields[1])] = fields[1]
+                    if status == "A":
+                        self.born[current(fields[1])] = date
+            # What each file's size was before this commit: every commit read counts, kept or not.
+            stats = numstat.get(commit, {})
+            old_of = {new: old for old, new in renames}
+            for today, then in touched.items():
+                if today not in self.lines:
+                    continue
+                added, deleted = stats.get(then, (0, 0))
+                if then in old_of:
+                    deleted += stats.get(old_of[then], (0, 0))[1]
+                before = max(0, size.get(today, self.lines[today]) - added + deleted)
+                size[today] = before
+                self.peak[today] = max(before, self.peak.get(today, self.lines[today]))
+                if before >= 2 * self.lines[today] and today not in self.small:
+                    self.small[today] = (place, date)
             # Older commits know a renamed file by its old name.
             for old, new in renames:
                 alias[old] = current(new)
             self.read += 1
+            entry = next((entry for entry in self.named if full.startswith(entry["id"])), None)
+            if entry:
+                entry["found"] = True
+                self.skipped_named.append({"commit": commit, "date": date, "subject": subject, "reason": entry["reason"]})
+                continue
             if any(fnmatch.fnmatch(author, p) for p in args.skip_author) or any(
                 re.search(p, subject) for p in args.skip_subject
             ):
@@ -238,8 +310,9 @@ class History:
                 self.empty += 1
                 continue
             pending.append({
-                "commit": commit, "date": date, "author": author, "subject": subject, "files": files,
+                "commit": commit, "date": date, "author": author, "subject": subject, "files": files, "place": place,
                 "then": {path: touched[path] for path in files if touched[path] != path},
+                **({"after": full in self.after} if self.after is not None else {}),
             })
         if args.issue:
             pending = self._join_by_issue(pending, args.issue)
@@ -251,6 +324,9 @@ class History:
                 self.commits.append(record)
         if not args.merges:
             self.merges = int(git(self.repo, "rev-list", "--count", "--merges", *self._range()) or 0)
+
+    def _filters(self) -> list[str]:
+        return (["--first-parent", "-m"] if self.args.merges else ["--no-merges"]) + self._range()
 
     def _range(self) -> list[str]:
         args = self.args
@@ -322,6 +398,7 @@ def clusters(rows: list[dict], threshold: int) -> list[dict]:
         found.append({
             "fewest_shared": min(row["shared"] for row in inside), "most_shared": max(row["shared"] for row in inside),
             "recent": max(row["recent"] for row in inside), "last": max(row["last"] for row in inside),
+            **({"since": max(row["since"] for row in inside)} if inside and "since" in inside[0] else {}),
             "cluster": len(found) + 1, "members": sorted(names),
             "pairs": len(inside), "possible_pairs": len(names) * (len(names) - 1) // 2,
             "weakest": min(row["degree"] for row in inside),
@@ -345,6 +422,7 @@ def locality(history: History) -> dict:
     group_of = history.grouping.of
     newest_third = len(history.commits) // 3
     total: Counter = Counter()
+    since: Counter = Counter()
     by_group: dict[str, Counter] = defaultdict(Counter)
     by_file: dict[str, Counter] = defaultdict(Counter)
     reached: dict[str, Counter] = defaultdict(Counter)
@@ -352,15 +430,17 @@ def locality(history: History) -> dict:
     for number, record in enumerate(history.commits):  # newest first
         code = [path for path in record["files"] if not history.kind(path)]
         if code:
-            kept.append((number, code, {group_of(path) for path in code}))
-    several = len({group for _, _, groups in kept for group in groups}) > 1
-    for number, code, groups in kept:
+            kept.append((number, code, {group_of(path) for path in code}, record.get("after", False)))
+    several = len({group for _, _, groups, _ in kept for group in groups}) > 1
+    for number, code, groups, after in kept:
         counts = {
             "commits": 1, "in_file": int(len(code) == 1),
             "in_dir": int(len({os.path.dirname(path) for path in code}) == 1),
             "in_group": int(len(groups) == 1), "groups": len(groups),
         }
         total.update(counts)
+        if after:
+            since.update(counts)
         for group in groups:
             by_group[group].update(counts)
         for path in code:
@@ -370,6 +450,7 @@ def locality(history: History) -> dict:
             if others:
                 entry["beyond"] += 1
                 entry["recent"] += int(number < newest_third)
+                entry["since"] += int(after)
                 reached[path].update(others)
 
     def radii(counts: Counter) -> dict:
@@ -377,6 +458,7 @@ def locality(history: History) -> dict:
 
     return {
         **radii(total),
+        **({"since": radii(since), "before": radii(total - since)} if history.mark else {}),
         "beyond_is": "group" if several else "file",
         "groups": [
             {"group": name, **radii(counts), "groups_mean": round(counts["groups"] / counts["commits"], 1)}
@@ -386,6 +468,7 @@ def locality(history: History) -> dict:
             {
                 "file": path, "group": group_of(path), **radii(counts),
                 "beyond": counts["beyond"], "recent": counts["recent"],
+                **({"since": counts["since"]} if history.mark else {}),
                 "reached": [list(item) for item in reached[path].most_common()],
             }
             for path, counts in sorted(
@@ -412,14 +495,23 @@ def analyse(history: History) -> dict:
     recent_revs: Counter = Counter()
     recent_pairs: Counter = Counter()
     recent_group_pairs: Counter = Counter()
+    since_revs: Counter = Counter()
+    since_pairs: Counter = Counter()
+    since_group_revs: Counter = Counter()
+    since_group_pairs: Counter = Counter()
+    as_it_is: Counter = Counter()  # a file's kept commits from after it was last twice as long as it is
+    marked = history.mark is not None
     newest_third = len(history.commits) // 3
     recent_from = min((record["date"] for record in history.commits[:newest_third]), default="")
     for number, record in enumerate(history.commits):  # newest first
         recent = number < newest_third
+        after = record.get("after", False)
         files = record["files"]
         for path in files:
             revs[path] += 1
             recent_revs[path] += recent
+            since_revs[path] += after
+            as_it_is[path] += path not in history.small or record["place"] < history.small[path][0]
             authors[path].add(record["author"])
             last[path] = max(last.get(path, ""), record["date"])
             first[path] = min(first.get(path, "9"), record["date"])
@@ -427,14 +519,18 @@ def analyse(history: History) -> dict:
         for pair in combinations(files, 2):
             pairs[pair] += 1
             recent_pairs[pair] += recent
+            since_pairs[pair] += after
             pair_last[pair] = max(pair_last.get(pair, ""), record["date"])
         groups = sorted({group_of(path) for path in files})
         group_revs.update(groups)
+        if after:
+            since_group_revs.update(groups)
         if len(groups) == 1:
             group_alone[groups[0]] += 1
         for pair in combinations(groups, 2):
             group_pairs[pair] += 1
             recent_group_pairs[pair] += recent
+            since_group_pairs[pair] += after
             group_pair_last[pair] = max(group_pair_last.get(pair, ""), record["date"])
 
     file_rows = []
@@ -444,10 +540,11 @@ def analyse(history: History) -> dict:
         value = degree(shared, revs[a], revs[b])
         if value < args.min_degree:
             continue
-        latest, lately = pair_last[(a, b)], recent_pairs[(a, b)]
+        latest, lately, after = pair_last[(a, b)], recent_pairs[(a, b)], since_pairs[(a, b)]
         if revs[a] > revs[b]:  # the side that changes less often first: it is the one that is dragged along
             a, b = b, a
         file_rows.append({
+            **({"since": after, "a_since": since_revs[a], "b_since": since_revs[b]} if marked else {}),
             "a": a, "b": b, "shared": shared, "a_revs": revs[a], "b_revs": revs[b],
             "recent": lately, "last": latest, "degree": value, "a_with_b": percent(shared, revs[a]), "b_with_a": percent(shared, revs[b]),
             "across": group_of(a) != group_of(b), "a_kind": history.kind(a), "b_kind": history.kind(b),
@@ -458,10 +555,11 @@ def analyse(history: History) -> dict:
     for (a, b), shared in group_pairs.items():
         if shared < args.min_shared:
             continue
-        latest, lately = group_pair_last[(a, b)], recent_group_pairs[(a, b)]
+        latest, lately, after = group_pair_last[(a, b)], recent_group_pairs[(a, b)], since_group_pairs[(a, b)]
         if group_revs[a] > group_revs[b]:
             a, b = b, a
         group_rows.append({
+            **({"since": after, "a_since": since_group_revs[a], "b_since": since_group_revs[b]} if marked else {}),
             "recent": lately, "last": latest,
             "a": a, "b": b, "shared": shared, "a_revs": group_revs[a], "b_revs": group_revs[b],
             "degree": degree(shared, group_revs[a], group_revs[b]),
@@ -484,6 +582,10 @@ def analyse(history: History) -> dict:
             "file": path, "group": group_of(path), "kind": history.kind(path), "revs": count,
             "recent": recent_revs[path], "lines": history.lines.get(path, 0), "authors": len(authors[path]),
             "first": first[path], "last": last[path], "partners": partners[path],
+            "peak": history.peak.get(path, history.lines.get(path, 0)),
+            "small_since": history.small.get(path, (0, ""))[1], "as_it_is": as_it_is[path],
+            "born": history.born.get(path, ""),
+            **({"since": since_revs[path]} if marked else {}),
         }
         for path, count in revs.items()
     ]
@@ -523,6 +625,14 @@ def analyse(history: History) -> dict:
 
     kept = history.commits
     dates = [record["date"] for record in kept]
+    # Files added lately that have too few kept commits to say anything, those with none among them.
+    new_from = history.mark["date"] if history.mark else recent_from
+    new = [
+        {"file": path, "lines": history.lines[path], "born": born, "revs": revs[path]}
+        for path, born in history.born.items()
+        if new_from and born >= new_from and revs[path] < args.min_revs and path in history.lines and history._wanted(path)
+    ]
+    new.sort(key=lambda row: (-row["lines"], row["file"]))
     return {
         "history": {
             "repo": os.path.abspath(history.repo),
@@ -533,6 +643,13 @@ def analyse(history: History) -> dict:
             "commits_without_a_counted_file": history.empty,
             "commits_skipped_as_asked": len(history.skipped_asked),
             "skipped_as_asked": history.skipped_asked,
+            "commits_skipped_by_name": len(history.skipped_named),
+            "skipped_by_name": history.skipped_named,
+            "named_not_found": [entry["id"] for entry in history.named if not entry["found"]],
+            "mark": history.mark and {
+                **history.mark, "kept_since": sum(1 for record in kept if record.get("after")),
+            },
+            "broad_says_little": 5 * len(broad) > len(kept),
             "commits_joined_by_issue": history.joined,
             "merges_not_read": history.merges,
             "commits_naming_an_issue": history.with_issue,
@@ -564,12 +681,12 @@ def analyse(history: History) -> dict:
                 "exclude": history.excludes, "only": args.only, "since": args.since, "until": args.until,
                 "skip_author": args.skip_author, "skip_subject": args.skip_subject, "issue": args.issue,
                 "rev": args.rev, "no_default_excludes": args.no_default_excludes, "user_exclude": args.exclude,
-                "merges": args.merges,
+                "merges": args.merges, "skip_commits": args.skip_commits, "mark": args.mark,
             },
         },
         "carriers": carriers,
         "commits": [
-            {key: record[key] for key in ("commit", "date", "subject", "files", "then", "also") if key in record}
+            {key: record[key] for key in ("commit", "date", "subject", "files", "then", "also", "after") if key in record}
             | {"broad": broad.get(record["commit"], 0)}
             for record in history.commits
         ],
@@ -580,6 +697,7 @@ def analyse(history: History) -> dict:
         "file_pairs": file_rows,
         "files": files,
         "locality": locality(history),
+        "new_files": {"since": new_from, "counted": len(revs) + sum(1 for row in new if not row["revs"]), "files": new},
     }
 
 
@@ -611,7 +729,8 @@ def cluster_table(found: list[dict], kinds: dict | None) -> str:
             f"  {entry['cluster']}. {len(entry['members'])} members, {commits} commits each, "
             f"weakest pair {entry['weakest']}%, {entry['pairs']} of {entry['possible_pairs']} pairs over the thresholds;\n"
             f"     a pair shares {entry['fewest_shared']} to {entry['most_shared']} commits, "
-            f"at most {entry['recent']} of them recent, last {entry['last']}\n"
+            f"at most {entry['recent']} of them recent"
+            + (f", at most {entry['since']} since the mark" if "since" in entry else "") + f", last {entry['last']}\n"
         )
         for member in entry["members"]:
             out.append(f"       {tagged(member, kinds.get(member, '')) if kinds else member}\n")
@@ -622,18 +741,64 @@ def pair_table(rows: list[dict], top: int) -> str:
     loose = [row for row in rows if "cluster" not in row]
     folded = len(rows) - len(loose)
     note = f"  ({folded} pairs inside the clusters above are not repeated)\n" if folded else ""
+    marked = bool(loose) and "since" in loose[0]
     return note + table(
         [
             [
-                row["shared"], row["recent"], f"{row['degree']}%", f"{row['a_with_b']}%", f"{row['b_with_a']}%", row["last"],
+                row["shared"], row["recent"], *([since_cell(row)] if marked else []),
+                f"{row['degree']}%", f"{row['a_with_b']}%", f"{row['b_with_a']}%", row["last"],
                 f"{tagged(row['a'], row.get('a_kind', ''))} ({row['a_revs']})",
                 f"{tagged(row['b'], row.get('b_kind', ''))} ({row['b_revs']})",
             ]
             for row in loose[:top]
         ],
-        ["shared", "recent", "degree", "a>b", "b>a", "last", "a (commits)", "b (commits)"],
-        {0, 1, 2, 3, 4},
+        ["shared", "recent", *(["since"] if marked else []), "degree", "a>b", "b>a", "last", "a (commits)", "b (commits)"],
+        {0, 1, 2, 3, 4} | ({5} if marked else set()),
     )
+
+
+def since_cell(row: dict) -> str:
+    """A pair's shared commits since the mark, and each side's commits since it."""
+    return f"{row['since']} ({row['a_since']}, {row['b_since']})"
+
+
+def shrunk(row: dict) -> bool:
+    """Whether a file lost more than half of its lines, and enough of them: its history is mostly of code now elsewhere."""
+    return row.get("peak", 0) - row["lines"] >= SHRUNK_LINES and 2 * row["lines"] <= row["peak"]
+
+
+def moved_table(result: dict, top: int) -> str:
+    small = sorted((row for row in result["files"] if shrunk(row)), key=lambda row: row["lines"] - row["peak"])
+    new = result["new_files"]
+    out = []
+    if small:
+        out.append(
+            f"  These lost more than half of their lines, and {SHRUNK_LINES} or more: code was moved out of them, or deleted.\n"
+            "  was: the most lines the file had in the period, added up from each commit's lines.\n"
+            "  small since: the date of the commit that left it with less than twice the lines it has now.\n"
+            "  as it is: its kept commits after that one. The others are about code that is no longer in the file,\n"
+            "  and a row that rests on them says little about the file as it is.\n"
+        )
+        out.append(table(
+            [
+                [row["lines"], row["peak"], row["small_since"], row["revs"], row["as_it_is"], tagged(row["file"], row["kind"])]
+                for row in small[:top]
+            ],
+            ["lines", "was", "small since", "commits", "as it is", "file"], {0, 1, 3, 4},
+        ))
+        if len(small) > top:
+            out.append(f"  and {len(small) - top} more.\n")
+    if new["files"]:
+        least = result["history"]["options"]["min_revs"]
+        none = sum(1 for row in new["files"] if not row["revs"])
+        out.append(
+            f"  {len(new['files'])} files were added since {new['since']} and have fewer than {least} kept commits"
+            + (f"; {none} of them have none,\n  and are not among the files counted" if none else "")
+            + ".\n  The history says nothing of them yet, and no row can name them. The largest:\n"
+            + "".join(f"    {row['lines']:>5} lines  {row['revs']} commits  {row['file']}\n" for row in new["files"][:top])
+            + (f"    and {len(new['files']) - top} more; `new_files` in the JSON has all.\n" if len(new["files"]) > top else "")
+        )
+    return "".join(out) or "  (none)\n"
 
 
 def local_rows(result: dict) -> list[dict]:
@@ -661,7 +826,13 @@ def locality_table(result: dict, top: int) -> str:
         f"{radii_cells(found)[1]} in dir, {radii_cells(found)[2]} in group.\n"
         "  These shares describe the commits, not the code. They follow what goes into one commit here,\n"
         f"  and a commit left out for its size ({history['commits_over_max_files']}) is not among them.\n"
-        "\n  By group. groups: how many groups a commit that touches this one touches, at the mean.\n"
+        + "".join(
+            (f"  {label} the mark, of {found[key]['commits']} commits: {radii_cells(found[key])[0]} in file, "
+             f"{radii_cells(found[key])[1]} in dir, {radii_cells(found[key])[2]} in group.\n")
+            if found[key]["commits"] else f"  {label} the mark: no kept commit that touches code.\n"
+            for label, key in (("Before", "before"), ("Since", "since")) if key in found
+        )
+        + "\n  By group. groups: how many groups a commit that touches this one touches, at the mean.\n"
     ]
     out.append(table(
         [[g["group"], g["commits"], *radii_cells(g), g["groups_mean"]] for g in found["groups"][:top]],
@@ -700,7 +871,8 @@ def report(result: dict, top: int) -> str:
         f"{history['from']} to {history['to']}, {history['authors']} author(s).\n"
         f"  {history['commits_over_max_files']} left out for touching more than {options['max_files']} counted files, "
         f"{history['commits_without_a_counted_file']} for touching none, "
-        f"{history['commits_skipped_as_asked']} by --skip-author or --skip-subject.\n"
+        f"{history['commits_skipped_as_asked']} by --skip-author or --skip-subject, "
+        f"{history['commits_skipped_by_name']} by --skip-commits.\n"
         + (f"  {history['commits_joined_by_issue']} commits joined to an earlier one that names the same issue.\n"
            if options["issue"] else "")
         + f"  {history['merges_not_read']} merge commits not read; "
@@ -731,6 +903,32 @@ def report(result: dict, top: int) -> str:
             [[r["commit"], r["date"], r["subject"][:90]] for r in history["skipped_as_asked"][:8]],
             ["commit", "date", "subject"], set(),
         ))
+        if len(history["skipped_as_asked"]) > 8:
+            out.append(f"  and {len(history['skipped_as_asked']) - 8} more.\n")
+    if history["skipped_by_name"]:
+        out.append("  Left out by name (`history.skipped_by_name` in the JSON has all):\n")
+        out.append(table(
+            [[r["commit"], r["date"], r["subject"][:50], r["reason"][:100]] for r in history["skipped_by_name"][:8]],
+            ["commit", "date", "subject", "reason given"], set(),
+        ))
+        if len(history["skipped_by_name"]) > 8:
+            out.append(f"  and {len(history['skipped_by_name']) - 8} more.\n")
+    if history["named_not_found"]:
+        out.append(
+            f"  NOTE: {len(history['named_not_found'])} commits named in {options['skip_commits']} are not among the "
+            f"commits read: {', '.join(history['named_not_found'][:6])}\n"
+        )
+    mark = history["mark"]
+    if mark:
+        out.append(
+            f"  The mark: {mark['commit']} {mark['date']} {mark['subject'][:70]}\n"
+            f"  {mark['kept_since']} kept commits since the mark, {history['commits_kept'] - mark['kept_since']} before.\n"
+        )
+        if mark["kept_since"] < options["min_shared"]:
+            out.append(
+                f"  NOTE: a pair is listed from {options['min_shared']} shared commits, and only {mark['kept_since']} "
+                "commits were kept since the mark:\n  no tie can have shown itself again yet, and none can be called gone.\n"
+            )
     warnings = []
     if history["days"] < 90:
         warnings.append(
@@ -780,6 +978,8 @@ def report(result: dict, top: int) -> str:
         "  a>b: the share of a's commits that also touch b; b>a the other way. a is the side with fewer commits.\n"
         f"  recent: the shared commits among the newest third of the kept commits, since {history['recent_from']}.\n"
         "  last: the date of the newest shared commit.\n"
+        + ("  since: the shared commits after the mark, then each side's commits after it. 0 (12, 9) is a tie that\n"
+           "  has not shown since; 0 (1, 2) says nothing yet.\n" if mark else "")
     )
     threshold = options["cluster_degree"]
     out.append(f"\n## Group clusters: three or more groups linked by pairs of degree {threshold}% or more\n")
@@ -801,7 +1001,7 @@ def report(result: dict, top: int) -> str:
     wide = [c for c in result["carriers"] if c["broad"]]
     out.append(
         "  pairs: how many of the file pairs over the thresholds the commit touches both files of.\n"
-        f"  {len(wide)} of the {result['history']['commits_kept']} kept commits are broad: their pairs lie in "
+        f"  Broad commits: {len(wide)} of the {result['history']['commits_kept']} kept. Their pairs lie in "
         f"{BROAD_GROUPS} or more groups, or in a run with one group are made of {BROAD_FILES} or more files.\n"
         "  A broad commit changed what many files share, and is behind many rows.\n"
         + ("  NOTE: more than a fifth of the kept commits are broad. With these groups the mark says little:\n"
@@ -818,11 +1018,18 @@ def report(result: dict, top: int) -> str:
     )
     out.append(table(
         [
-            [f"{f['top']}%", f["revs"], f["recent"], f["lines"], f["authors"], f["partners"], f["last"], tagged(f["file"], f["kind"])]
+            [
+                f"{f['top']}%", f["revs"], f["recent"], *([f["since"]] if mark else []),
+                f["lines"], f["authors"], f["partners"], f["last"], tagged(f["file"], f["kind"]),
+            ]
             for f in result["files"][:top]
         ],
-        ["top", "commits", "recent", "lines", "authors", "partners", "last", "file"], {0, 1, 2, 3, 4, 5},
+        ["top", "commits", "recent", *(["since"] if mark else []), "lines", "authors", "partners", "last", "file"],
+        {0, 1, 2, 3, 4, 5} | ({6} if mark else set()),
     ))
+
+    out.append("\n## Moved code: files the history no longer fits\n")
+    out.append(moved_table(result, max(8, top // 2)))
 
     out.append("\n## Locality: how far the kept commits reached\n")
     out.append(locality_table(result, top))
@@ -838,6 +1045,8 @@ def report(result: dict, top: int) -> str:
         + (f"  skipped authors: {' '.join(options['skip_author'])}\n" if options["skip_author"] else "")
         + (f"  skipped subjects: {' '.join(options['skip_subject'])}\n" if options["skip_subject"] else "")
         + (f"  one change per issue: {options['issue']}\n" if options["issue"] else "")
+        + (f"  skipped by name: {options['skip_commits']}\n" if options["skip_commits"] else "")
+        + (f"  the mark: {options['mark']}\n" if options["mark"] else "")
     )
     return "".join(out)
 
@@ -852,8 +1061,12 @@ def matcher(spec: str, grouping: Grouping):
     return matches
 
 
-def commits_command(commits: list[dict], grouping: Grouping, a: str, b: str | None, limit: int | None = None) -> str:
+def commits_command(
+    commits: list[dict], grouping: Grouping, a: str, b: str | None, limit: int | None = None, marks: bool = True,
+) -> str:
     in_a = matcher(a, grouping)
+    since = 0
+    crossed = False
     in_b = matcher(b, grouping) if b else None
     group_of = grouping.of
     out = []
@@ -877,9 +1090,13 @@ def commits_command(commits: list[dict], grouping: Grouping, a: str, b: str | No
         others = Counter(group_of(path) for path in record["files"] if not in_a(path))
         if not in_b:
             partners.update(others.keys())
+        since += bool(record.get("after"))
         if limit is not None and count > limit:
             continue
-        mark = f"  [broad: {record['broad']} pairs]" if record.get("broad") else ""
+        if "after" in record and not record["after"] and not crossed:
+            crossed = True
+            out.append("---- the mark: the commits below are from before it ----")
+        mark = f"  [broad: {record['broad']} pairs]" if marks and record.get("broad") else ""
         out.append(f"{record['commit']}  {record['date']}  {len(record['files'])} files  {record['subject']}{mark}")
         if record.get("also"):
             out.append("    with the same issue: " + " ".join(record["also"]))
@@ -895,6 +1112,7 @@ def commits_command(commits: list[dict], grouping: Grouping, a: str, b: str | No
                 out.append("    with: " + ", ".join(f"{name} ({n})" for name, n in others.most_common()))
     head = [
         f"{count} kept commits touch {a}" + (f" and {b}" if b else "")
+        + (f", {since} of them since the mark" if commits and "after" in commits[0] else "")
         + (f"; the newest {limit} are listed" if limit is not None and count > limit else "")
     ]
     for label, seen in (("a", seen_a), ("b", seen_b)):
@@ -905,57 +1123,117 @@ def commits_command(commits: list[dict], grouping: Grouping, a: str, b: str | No
     return "\n".join(head + out) + "\n"
 
 
-def shared_subjects(commits: list[dict], sides: list[set[str]], limit: int = 6) -> tuple[list[str], int, int]:
+def shared_subjects(commits: list[dict], sides: list[set[str]], limit: int = 6, marks: bool = True) -> tuple[list[str], int, int]:
     """The newest commits that touch every side, broad ones marked: their lines, how many more, how many broad in all."""
     lines, more, broad = [], 0, 0
     for record in commits:
         files = set(record["files"])
         if not all(files & side for side in sides):
             continue
-        broad += bool(record.get("broad"))
+        broad += bool(marks and record.get("broad"))
         if len(lines) < limit:
-            mark = "  [broad]" if record.get("broad") else ""
+            mark = "  [broad]" if marks and record.get("broad") else ""
             lines.append(f"      {record['commit']}  {record['date']}  {record['subject'][:100]}{mark}")
         else:
             more += 1
     return lines, more, broad
 
 
-def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
-    """Every row the review judges, with the subjects of the commits behind it."""
+class Listing:
+    """What the rows of several runs have in common: which rows are one row, and the index of all."""
+
+    def __init__(self) -> None:
+        self.pairs: dict[frozenset, str] = {}  # two files -> the first row that names both
+        self.clusters: list[tuple[frozenset, str]] = []  # the members of a file cluster -> its row
+        self.hot: dict[str, str] = {}  # a file -> its first hotspot row
+        self.index: list[tuple[str, str, str]] = []  # a row, what it names, the row it is one row with
+
+    def table(self) -> str:
+        return (
+            "| Row | What | One row with | Verdict |\n|---|---|---|---|\n"
+            + "".join(f"| {row} | {what} | {same} | |\n" for row, what, same in self.index)
+        )
+
+
+def rows_command(
+    result: dict, grouping: Grouping, per_table: int, listing: Listing | None = None, run: str = "",
+    clusters_only: bool = False, with_locality: bool = False,
+) -> str:
+    """Every row the review judges, with the subjects of the commits behind it.
+
+    A row that an earlier row of `listing` names already is listed without its commits.
+    """
+    listing = listing or Listing()
     commits = result["commits"]
+    history = result["history"]
+    marks = not history.get("broad_says_little")
     members: dict[str, set[str]] = defaultdict(set)
     for row in result["files"]:
         members[row["group"]].add(row["file"])
+    group_of_file = {row["file"]: row["group"] for row in result["files"]}
+    small = {row["file"]: row for row in result["files"] if shrunk(row)}
     out = [
-        f"# Rows to judge: {' '.join(result['history']['paths']) or 'the whole repository'} "
-        f"at {result['history']['head']}\n"
-        "  Under each row: its newest shared commits; [broad] marks one that is behind many rows.\n"
+        f"# Rows to judge{f' of {run}' if run else ''}: {' '.join(history['paths']) or 'the whole repository'} "
+        f"at {history['head']}\n"
+        "  Under each row: its newest shared commits"
+        + ("; [broad] marks one that is behind many rows.\n" if marks else
+           ".\n  More than a fifth of this run's commits are broad: the mark says little and is left out.\n")
     ]
 
-    hot: dict[str, str] = {}  # a file -> its hotspot row
-    ties: dict[frozenset, str] = {}  # two files, or two groups -> the first row that names both
+    def label(prefix: str, number: int) -> str:
+        return f"{run}:{prefix}{number}" if run else f"{prefix}{number}"
+
+    hot: dict[str, str] = {}  # a file -> its hotspot row in this run
+    ties: dict[frozenset, str] = {}  # two files, or two groups -> the first row of this run that names both
+    group_rows: dict[frozenset, tuple[str, int]] = {}  # two groups -> their pair's row and its shared commits
 
     def commits_of(sides: list[set[str]], limit: int = 6) -> None:
-        lines, more, broad = shared_subjects(commits, sides, limit)
+        lines, more, broad = shared_subjects(commits, sides, limit, marks)
         out.extend(line + "\n" for line in lines)
         total = len(lines) + more
         if more or broad:
             out.append(f"      ({more} more" + (f"; {broad} of all {total} are broad" if broad else "") + ")\n")
 
+    def moved(*files: str) -> None:
+        for path in files:
+            if path in small:
+                row = small[path]
+                out.append(
+                    f"    {path} had {row['peak']} lines and has {row['lines']}: {row['as_it_is']} of its {row['revs']} "
+                    f"commits are from after {row['small_since']}, when it was last twice as long\n"
+                )
+
+    def since_of(row: dict) -> str:
+        return f", since the mark {since_cell(row)}" if "since" in row else ""
+
     def cluster_rows(found: list[dict], prefix: str, files: bool) -> None:
         for entry in sorted(found, key=lambda e: e["cluster"]):
+            name = label(prefix, entry["cluster"])
+            names = frozenset(entry["members"])
+            same = next((row for known, row in listing.clusters if names <= known), "") if files else ""
             out.append(
-                f"\n{prefix}{entry['cluster']}  cluster of {len(entry['members'])}, a pair shares "
-                f"{entry['fewest_shared']} to {entry['most_shared']} commits, at most {entry['recent']} recent, "
-                f"last {entry['last']}\n"
+                f"\n{name}  cluster of {len(entry['members'])}, a pair shares "
+                f"{entry['fewest_shared']} to {entry['most_shared']} commits, at most {entry['recent']} recent"
+                + (f", at most {entry['since']} since the mark" if "since" in entry else "")
+                + f", last {entry['last']}\n"
             )
+            what = f"cluster of {len(names)}: " + ", ".join(entry["members"][:3]) + (" ..." if len(names) > 3 else "")
+            listing.index.append((name, what, same))
+            for pair in combinations(entry["members"], 2):
+                ties.setdefault(frozenset(pair), name)
+                if files:
+                    listing.pairs.setdefault(frozenset(pair), name)
+            if files:
+                listing.clusters.append((names, name))
+            if same:
+                out.append(f"    its members are all in {same}: one row with it\n")
+                continue
             for member in entry["members"][:12]:
                 out.append(f"    {member}\n")
-            for pair in combinations(entry["members"], 2):
-                ties.setdefault(frozenset(pair), f"{prefix}{entry['cluster']}")
             if len(entry["members"]) > 12:
                 out.append(f"    and {len(entry['members']) - 12} more\n")
+            if files:
+                moved(*entry["members"])
             sides = [({m} if files else members[m]) for m in entry["members"]]
             # The commits that touch at least three of the members.
             lines, more, broad = [], 0, 0
@@ -963,9 +1241,9 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
                 touched = sum(1 for side in sides if set(record["files"]) & side)
                 if touched < min(3, len(sides)):
                     continue
-                broad += bool(record.get("broad"))
+                broad += bool(marks and record.get("broad"))
                 if len(lines) < 6:
-                    mark = "  [broad]" if record.get("broad") else ""
+                    mark = "  [broad]" if marks and record.get("broad") else ""
                     lines.append(f"      {record['commit']}  {record['date']}  touches {touched}  {record['subject'][:90]}{mark}\n")
                 else:
                     more += 1
@@ -976,28 +1254,58 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
     def pair_rows(rows: list[dict], prefix: str, files: bool) -> None:
         loose = [row for row in rows if "cluster" not in row][:per_table]
         for number, row in enumerate(loose, 1):
+            name = label(prefix, number)
             a, b = (tagged(row[side], row.get(f"{side}_kind", "")) for side in "ab")
-            ties.setdefault(frozenset((row["a"], row["b"])), f"{prefix}{number}")
+            key = frozenset((row["a"], row["b"]))
+            ties.setdefault(key, name)
+            # Two groups of one file each are that pair of files.
+            single = not files and len(members[row["a"]]) == len(members[row["b"]]) == 1
+            file_key = key if files else frozenset(members[row["a"]] | members[row["b"]]) if single else None
+            same = listing.pairs.get(file_key, "") if file_key else ""
+            if file_key:
+                listing.pairs.setdefault(file_key, name)
+            if not files:
+                group_rows[key] = (name, row["shared"])
             out.append(
-                f"\n{prefix}{number}  {a} ({row['a_revs']})  ~  {b} ({row['b_revs']})\n"
-                f"    shared {row['shared']}, recent {row['recent']}, degree {row['degree']}%, "
+                f"\n{name}  {a} ({row['a_revs']})  ~  {b} ({row['b_revs']})\n"
+                f"    shared {row['shared']}, recent {row['recent']}{since_of(row)}, degree {row['degree']}%, "
                 f"a>b {row['a_with_b']}%, b>a {row['b_with_a']}%, last {row['last']}\n"
             )
+            if same:
+                out.append(f"    the same two files as {same}: one row with it\n")
+                listing.index.append((name, f"{row['a']} ~ {row['b']}", same))
+                continue
             sides = [{row["a"]}, {row["b"]}] if files else [members[row["a"]], members[row["b"]]]
-            if not files:
-                for label, side in (("a", sides[0]), ("b", sides[1])):
+            if files:
+                moved(row["a"], row["b"])
+                # A pair of files that holds half or more of what its two groups share is that pair of groups, seen closer.
+                within, shared = group_rows.get(frozenset((group_of_file.get(row["a"]), group_of_file.get(row["b"]))), ("", 0))
+                if within:
+                    whole = 2 * row["shared"] >= shared
+                    out.append(
+                        f"    holds {row['shared']} of the {shared} commits that {within} shares"
+                        + (": one row with it\n" if whole else "\n")
+                    )
+                    same = within if whole else ""
+            else:
+                for side_label, side in (("a", sides[0]), ("b", sides[1])):
                     seen = Counter(
                         path for record in commits
                         if set(record["files"]) & sides[0] and set(record["files"]) & sides[1]
                         for path in record["files"] if path in side
                     )
-                    out.append(f"    most often in {label}: " + ", ".join(f"{p} ({n})" for p, n in seen.most_common(3)) + "\n")
-            commits_of(sides)
+                    out.append(f"    most often in {side_label}: " + ", ".join(f"{p} ({n})" for p, n in seen.most_common(3)) + "\n")
+            listing.index.append((name, f"{row['a']} ~ {row['b']}", same))
+            if not same:
+                commits_of(sides)
 
-    out.append("\n## Group clusters\n")
-    cluster_rows(result["group_clusters"], "GC", files=False)
+    if not clusters_only:
+        out.append("\n## Group clusters\n")
+        cluster_rows(result["group_clusters"], "GC", files=False)
     out.append("\n## File clusters\n")
     cluster_rows(result["file_clusters"], "FC", files=True)
+    if clusters_only:
+        return "".join(out) + ("" if result["file_clusters"] else "  (none)\n")
     if len(result["groups"]) > 1:
         out.append("\n## Group pairs\n")
         pair_rows(result["group_pairs"], "G", files=False)
@@ -1010,13 +1318,25 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
         pair_rows(result["file_pairs"], "P", files=True)
     out.append("\n## Hotspots\n")
     for number, row in enumerate(result["files"][:per_table], 1):
+        name = label("H", number)
         kind = f" [{row['kind']}]" if row["kind"] else ""
+        same = listing.hot.get(row["file"], "")
         out.append(
-            f"\nH{number}  {row['file']}{kind}\n"
-            f"    {row['revs']} commits, {row['recent']} recent, {row['lines']} lines, last {row['last']}\n"
+            f"\n{name}  {row['file']}{kind}\n"
+            f"    {row['revs']} commits, {row['recent']} recent"
+            + (f", {row['since']} since the mark" if "since" in row else "")
+            + f", {row['lines']} lines, last {row['last']}\n"
         )
-        hot[row["file"]] = f"H{number}"
+        hot[row["file"]] = name
+        listing.hot.setdefault(row["file"], name)
+        listing.index.append((name, f"hotspot {row['file']}", same))
+        if same:
+            out.append(f"    the same file as {same}: one row with it\n")
+            continue
+        moved(row["file"])
         commits_of([{row["file"]}], limit=12)
+    if not with_locality:
+        return "".join(out)
 
     found = result["locality"]
     by_group = found["beyond_is"] == "group"
@@ -1046,16 +1366,19 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
         return found.pop() if len(found) == 1 else ""
 
     for number, row in enumerate(local_rows(result)[:per_table], 1):
+        name = label("L", number)
         also = f"  (is {hot[row['file']]})" if row["file"] in hot else ""
         in_file, in_dir, in_group = radii_cells(row)
         out.append(
-            f"\nL{number}  {row['file']}{also}\n"
+            f"\n{name}  {row['file']}{also}\n"
             f"    {row['commits']} commits: {in_file} in file, {in_dir} in dir, {in_group} in group; "
-            f"{row['beyond']} beyond, {row['recent']} recent\n"
-            "    reached: " + ", ".join(f"{name} ({n})" for name, n in row["reached"][:6])
+            f"{row['beyond']} beyond, {row['recent']} recent"
+            + (f", {row['since']} since the mark" if "since" in row else "") + "\n"
+            "    reached: " + ", ".join(f"{place} ({n})" for place, n in row["reached"][:6])
             + (f" and {len(row['reached']) - 6} more" if len(row["reached"]) > 6 else "") + "\n"
         )
         tie = tie_of(row)
+        listing.index.append((name, f"reach of {row['file']}", tie))
         if tie:
             out.append(f"    most of its reach is the tie of {tie}\n")
             continue
@@ -1074,7 +1397,7 @@ def rows_command(result: dict, grouping: Grouping, per_table: int) -> str:
                 more += 1
                 continue
             shown += 1
-            mark = "  [broad]" if record.get("broad") else ""
+            mark = "  [broad]" if marks and record.get("broad") else ""
             reach = ", ".join(others[:4]) + (f" and {len(others) - 4} more" if len(others) > 4 else "")
             out.append(f"      {record['commit']}  {record['date']}  {record['subject'][:90]}{mark}\n          -> {reach}\n")
         if more:
@@ -1096,6 +1419,12 @@ def parser() -> argparse.ArgumentParser:
                         help="leave out commits whose author address matches, such as '*renovate*'; repeatable")
     common.add_argument("--skip-subject", action="append", default=[], metavar="REGEX",
                         help="leave out commits whose subject matches, such as '^Bump '; repeatable")
+    common.add_argument("--skip-commits", metavar="FILE",
+                        help="leave out the commits this file names, one `<commit> <reason>` per line, `#` for a comment: "
+                             "commits that only move code. A `.git-blame-ignore-revs` file reads the same")
+    common.add_argument("--mark", metavar="COMMIT",
+                        help="count what came after this commit apart, as `since`: the commit that ended a "
+                             "restructuring, or the head of an earlier review")
     common.add_argument("--issue", metavar="REGEX",
                         help="commits whose subjects match with the same text count as one change, "
                              "such as '[A-Z]+-[0-9]+' where every commit names its issue")
@@ -1133,25 +1462,51 @@ def parser() -> argparse.ArgumentParser:
     commits.add_argument("--path", action="append", default=[], dest="paths", metavar="PATH",
                          help="count only the files under this path, as given to `mine`; repeatable")
     rows = commands.add_parser("rows", help="list the rows to judge, each with its commits' subjects")
-    rows.add_argument("--from", dest="run", metavar="RUN.json", required=True, help="the file written by `mine --json`")
+    rows.add_argument("--from", dest="run", metavar="RUN.json", action="append", default=[],
+                      help="a file written by `mine --json`; repeatable: a row that an earlier run names already "
+                           "is listed without its commits, and a row is named `<run>:<row>` after its file")
+    rows.add_argument("--clusters", metavar="RUN.json", action="append", default=[],
+                      help="list only the file clusters of this run, before the others: the run on everything")
+    rows.add_argument("--index", action="store_true",
+                      help="print one table line per row instead, to keep the verdicts in")
+    rows.add_argument("--locality", action="store_true", help="list the first files of each locality table too")
     rows.add_argument("--per-table", type=int, default=10, metavar="N", help="rows per table (default 10)")
     return top
 
 
 def main() -> None:
     args = parser().parse_args()
-    if getattr(args, "run", None):
-        # Everything comes from the run: its commits as it kept them, and its groups.
-        with open(args.run, encoding="utf-8") as handle:
+
+    def load(path: str) -> tuple[dict, Grouping]:
+        """Everything comes from the run: its commits as it kept them, and its groups."""
+        with open(path, encoding="utf-8") as handle:
             result = json.load(handle)
+        if "new_files" not in result or "locality" not in result:
+            sys.exit(f"{path} was written by an earlier version of this script: run `mine` again")
         options = result["history"]["options"]
-        grouping = Grouping(options["depth"], options["groups"])
-        if args.command == "rows" and "locality" not in result:
-            sys.exit(f"{args.run} was written by an earlier version of this script: run `mine` again")
-        if args.command == "rows":
-            sys.stdout.write(rows_command(result, grouping, args.per_table))
-        else:
-            sys.stdout.write(commits_command(result["commits"], grouping, args.a, args.b, args.limit))
+        return result, Grouping(options["depth"], options["groups"])
+
+    if args.command == "rows":
+        runs = [(path, True) for path in args.clusters] + [(path, False) for path in args.run]
+        if not runs:
+            sys.exit("rows: name a run with --from")
+        names = [os.path.splitext(os.path.basename(path))[0] for path, _ in runs]
+        if len(set(names)) < len(names):
+            sys.exit("rows: two runs have the same file name, and a row is named after its run's file")
+        listing = Listing()
+        text = []
+        for (path, clusters_only), name in zip(runs, names):
+            result, grouping = load(path)
+            text.append(rows_command(
+                result, grouping, args.per_table, listing, name if len(runs) > 1 else "", clusters_only, args.locality,
+            ))
+        sys.stdout.write(listing.table() if args.index else "\n".join(text))
+        return
+    if getattr(args, "run", None):
+        result, grouping = load(args.run)
+        sys.stdout.write(commits_command(
+            result["commits"], grouping, args.a, args.b, args.limit, not result["history"].get("broad_says_little"),
+        ))
         return
     history = History(args)
     if args.command == "commits":

@@ -17,7 +17,9 @@ showed is in the decisions below.
 `research/change-coupling-evidence.md` has what the literature says, with
 how much of each source was read. `research/locality-evidence.md` has the
 same for locality and for "What tells you?"; the dependency skill leans on
-it too.
+it too. `research/restructuring-evidence.md` has it for commits that only
+move code, for files that were split, and for what is known of co-change
+after a restructuring.
 
 ### The first two blind runs
 
@@ -194,11 +196,105 @@ row and has no step that asks what the candidates have in common; it also
 gives a candidate no size, so a reader cannot tell a change worth making
 for itself from one to make in passing.
 
+### After the fix, it finds them again
+
+The user restructured the workspace's largest crate along the candidates,
+some thirty commits in a day, and had another session run the review
+again (2026-12-29). Their remark: "if you fix them, it still finds them".
+With the same options, cut off before that day and after it: 40 file pairs
+before and 248 after, no broad commit of 84 before and 62 of 116 after,
+and the newest third began on the day of the work. Three causes:
+
+- A commit that moves code out of a file touches every file that used it,
+  and counts as those files changing together once more.
+- The candidates are ranked by `recent`, and the newest commits were the
+  fix.
+- Renames are followed, so the old commits stay with the file they were
+  made in, whatever is left of it: 58 commits for a file of 129 lines that
+  had 2,443.
+
+The only defence was `stale`, which asks for `recent` 0.
+
+The other session's remarks, as the user passed them on. It weighed them
+itself: one repository, nine days, one author, and a second run in which
+it carried verdicts over and judged rows from subjects.
+
+1. Three hunks misled it: for one pair it named a building kit as the
+   remedy, and of the 17 shared commits 7 were about physics and 3 about
+   the kit. Now every shared commit of a candidate is sorted.
+2. Nothing spoke of an earlier report. It made up a status per old
+   candidate, and found that table the most useful part. Now
+   `references/rerun.md`.
+3. History stays with a file that was split. Now "Moved code".
+4. Restructuring commits are neither sweep nor feature; leaving 19 out
+   took one long `--skip-subject`. Now `--skip-commits`.
+5. A remedy should be held against the past commits, and against what it
+   adds. One of its candidates was tried in two ways by yet another
+   session, and both added more code than they removed. Now item 6 of step
+   5, as an estimate.
+6. A rule from the user ("rooms describe, puzzles follow") changed which
+   candidates mattered, and no step asked for one. Now the first thing in
+   step 1.
+7. Findings from reading the code had no place. Now "Seen while reading".
+8. Bookkeeping: the same pairs in several runs, the broad mark on more
+   than half the commits, and a locality step that took room and changed
+   no decision. Now one listing for all runs, no mark where it says
+   little, and locality rows on request.
+
+It asked to keep "What tells you?", which found the one tie nothing
+guards, the `CAUTION` lines, and the end at candidates.
+
+Items 3, 4 and 8 the blind runs had shown too; 1, 5, 6 and 7 were new. The
+mark is this session's addition.
+
+The research note found no study that takes restructuring commits out of
+co-change counts, no measured effect of a split on hotspots or file pairs,
+and nothing on how long to wait. So the filter, the mark and "too early"
+are argued, and said to be.
+
+### The seventh blind run: a rerun
+
+A fresh agent followed the new steps on the workspace as a rerun, with the
+sixth run's report as the earlier one: 76 rows listed, 21 marked by the
+listing as one row with another, 12 read in hunks, 12 verdicts carried,
+20 commits left out as restructuring, about 48 tool calls. Of the four
+earlier candidates it found two solved, one partly and one open, from the
+code; the open one is its only candidate. Nobody who knows the code has
+read that report.
+
+- **The mark was the newest restructuring commit, which was the head.**
+  Every `since` was `0 (0, 0)`, every line on the history "too early", and
+  the ordinary commits made after the earlier report counted as before. On
+  a rerun the mark is now the earlier head: tried by hand on the same
+  repository, 13 commits are kept since it.
+- **Carrying by the date of `last` carried nothing**: the report, its head
+  and the restructuring were of one day. A row is now carried when it has
+  no shared commit since the mark.
+- **The earlier `--groups` file named paths that were gone.** The steps
+  now say to write it anew with the same names, and which figures still
+  compare.
+- **No rule settled a row about a file whose code had moved**, though
+  "Moved code" answered it: such rows went to the second pass. Now
+  `stale`, with the report listing them apart, since the tie may have
+  moved with the code.
+- **Reasons were sorted for candidates the code showed as dealt with**,
+  some 130 commit lines for nothing. Now only for `partly` and `open`.
+- **A pair of groups of one file each** was not seen as the pair of files
+  another run lists. Now it is.
+- In the script's output: two counts of files that did not match, lists
+  cut at eight with no "and more", reasons cut mid-word. Changed.
+- Still open: items 32 to 35 below. Its shortcuts, by its own account:
+  restructuring commits sorted by their subjects, reasons sorted from
+  subjects and function names, hunks read as their headers.
+
+These corrections have not been followed by an agent.
+
 ## Testing a change
 
 1. `just check` runs `tests/test_cochange.py`: it builds a small history in
    a temporary directory (a rename, a sweep, a bot, three files that always
-   change together) and checks the counts. Add a case there for every
+   change together), and a second one in which a file is split, and checks
+   the counts. Add a case there for every
    change to what the script counts or prints in its JSON.
 2. **A change to the script's tables**: run `mine` on a repository with a
    real history and read the output as an agent would. This repository's
@@ -334,18 +430,64 @@ for itself from one to make in passing.
   and none compares the two for one tie. The answer is read, never run,
   and `test` means a test was found, not that it fails.
 
+- **Restructuring commits are left out by name, each with its reason.** A
+  pattern over subjects was long and unsafe, and a hash cannot match the
+  wrong commit. The file reads as `.git-blame-ignore-revs` does, so a
+  repository's own list of sweeps serves. A named commit still passes its
+  renames on. No study tests the filter [research note, question 1].
+- **A mark, and counts since it.** `since` is printed as the shared commits
+  and each side's commits, `0 (12, 9)`: whether nought means "gone" or
+  "nothing yet" is in the two numbers, and no threshold says which. The
+  one note the script gives uses a number it has already: fewer commits
+  kept since the mark than `--min-shared`. On a rerun the mark is the
+  earlier report's head, not the end of the restructuring: the end may be
+  the newest commit, and then nothing is since.
+- **A status rests on the code, the history stands beside it.** A pair
+  that is no longer listed may have new files, renamed files or untouched
+  ones; one case found low co-change after a refactoring and others found
+  the reach of changes go up [Ratzinger05; Kim14; Geppert05].
+- **A file's size over time is added up from each commit's lines**, read
+  with renames as a delete and an add and joined by the rename the main log
+  found. "Lost more than half, and a hundred lines" was chosen on one
+  repository. `as it is` counts the commits after the file was last twice
+  as long, which says more than a date: a file that was split long ago has
+  most of its history as it is.
+- **New files are named whether or not a commit of theirs was kept**: after
+  a restructuring whose commits are left out, the new files have none.
+- **Every shared commit of a candidate is sorted by reason**, after the
+  verdict, forty at most. Three hunks stay the way to a verdict: sorting
+  all commits of every open row was the cost the third blind run could not
+  pay.
+- **A remedy is held against the sorted commits**, as a count and as what
+  it adds. Both are estimates, since the review writes no patch.
+- **The rule of the code is asked first**, and each candidate says how its
+  remedy stands to it. It ranks nothing.
+- **Findings from the code alone have a section, five at most**, after the
+  candidates and said to rest on no count.
+- **One listing for all runs.** A row is marked as one with an earlier row
+  when it names the same two files, the same hotspot, a cluster inside
+  another, or when a pair of files holds half or more of the commits its
+  two groups share. The half replaces "a pair of files that the pair of
+  groups lists as touched most often", which a pair with 14 of 34 passed.
+- **Where more than a fifth of the commits are broad, the listing leaves
+  the mark out.**
+- **Locality rows are judged on request.** Four runs judged them and none
+  gained a finding. The figures stay, and with a mark they are printed
+  before and since.
+- **The rerun and the locality rows are files of their own**, since only
+  some reviews reach them.
+
 ## Open work
 
-1. **No run with a user.** Every run so far decided the groups, the filters
-   and the period itself. The user has read two reports since; see above.
-   Two things follow that are not built: a line per candidate that says
-   whether it is worth a change of its own or one to make in passing, and
-   a last step that asks what the candidates have in common.
-2. **The last corrections have not been followed by an agent**: the tie
-   by groups only, the note on broad commits, the verdict before "What
-   tells you?". Six runs were spent on this skill, two of them on the
-   locality step; the next change to the steps should come from a run with
-   a user.
+1. **No run with a user in the session.** The user had another session
+   run it twice and passed its remarks on; see above. Still not built: a
+   last step that asks what the candidates have in common. The line that
+   says whether a candidate is worth a change of its own is now two
+   estimates (commits saved, what the remedy adds), and nobody has said
+   whether those answer it.
+2. **Counts with and without the restructuring commits.** The research
+   note asks for both to be printed. The script prints what it left out;
+   the other count takes a second run.
 3. **Hotspot reasons are sorted by hand.** `git log -L` does not take the
    run's filters and breaks on renames; a listing of which functions each
    commit changed would do most of step 6.
@@ -360,7 +502,8 @@ for itself from one to make in passing.
    gave rows, but every share rests on small counts; whether the verdicts
    on such a history are worth anything has only been tried once.
 7. **A cluster is listed with the commits that touch three of its
-   members**; `commits` still takes two sides.
+   members**; `commits` still takes two sides, so a cluster's reasons are
+   sorted for its two members with most commits.
 8. **No sample history in `examples/`.** `examples/greenhouse` has one
    commit. The script's tests build their own history; a change to the
    steps can only be tried on a repository from elsewhere.
@@ -416,3 +559,38 @@ for itself from one to make in passing.
     commit under every row; "judge the third file once" (`common cause`)
     has no row, no cap and no place in the report; no verdict fits two
     test files that change together.
+26. **Did the restructuring do what it was for?** The research note's
+    measure: take the later commits that make the kind of change it was
+    meant to keep in one place, and count what they touch. The rerun gives
+    a status from the code and prints `since`; it does not pick those
+    commits out.
+27. **Sizes over time are an estimate.** The log is read by date, so on a
+    history with branches the sum of lines can be off, and "small since"
+    with it.
+28. **An ordinary commit made between two restructuring commits** counts
+    as since the mark on a rerun, on code that was half moved. The steps
+    ask the agent to read its date against theirs.
+29. **`recent` after a restructuring.** With the restructuring commits
+    left out the newest third reaches further back, and still ranks ties
+    that the restructuring ended. Only `since` tells, and only later.
+30. **Chosen numbers with one repository behind them**: forty commits
+    sorted per candidate, half of a pair of groups for one row, a hundred
+    lines and a half for a shrunk file, five findings from reading.
+31. **A hotspot is in the top by lines too**, so a file that was split
+    drops out of the hotspots while its pairs stay listed.
+32. **`follows others` settles a hotspot too easily.** Almost every file's
+    subjects name things it follows, and in the seventh run every hotspot
+    but the earlier candidate was settled so with nothing read. Against
+    it stands item 21: hunks read for hotspots whose subjects had said it.
+33. **Rows of a rerun are matched to the earlier rows by hand**, from the
+    files they name. The script could take the earlier run and do it,
+    following renames.
+34. **Whether a commit only moves code rests on its subject** unless the
+    agent reads the diff. The script has each commit's lines added and
+    deleted per file and could say which commits moved about as much as
+    they added.
+35. **Smaller, from the seventh run**: the everything run gave no row and
+    nothing reads it then; the note on files that match no rule of a
+    `--groups` file reads like an error where `--depth` is meant to take
+    the rest; "reaches" is the same number for almost every file of a run
+    with one group.
